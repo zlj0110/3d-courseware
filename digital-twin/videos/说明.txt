@@ -1,0 +1,8 @@
+实景课堂视频放这里，文件名用课件的英文目录名，例如：
+  paper-boat-kite.mp4      纸船和风筝（二（3）班）
+  composite-area.mp4       组合图形的面积（五（2）班）
+  triangle-angle-sum.mp4   三角形内角和定理（八（1）班）
+  more-than-a-game.mp4     Unit 8 More Than a Game（八（4）班）
+  indigo-gallery.mp4       蓝染世界（美术教室）
+  classroom-galaxy.mp4     让教室成为微光汇聚的星河（八（6）班）
+然后把文件名写进 index.json，例如 ["paper-boat-kite.mp4"]，对应教室会出现"实景课堂"按钮（视频带声音播放）。

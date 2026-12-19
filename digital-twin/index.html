@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>渭滨一校 · 示范课堂数字孪生平台</title>
+<link rel="stylesheet" href="css/twin.css">
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+
+<div id="ui">
+  <header id="hd">
+    <div class="hd-l"><span id="clock">--:--:--</span><span id="date"></span></div>
+    <h1><b>渭滨一校 · 示范课堂数字孪生平台</b><small>WEIBIN NO.1 SCHOOL · DIGITAL TWIN CLASSROOM</small></h1>
+    <div class="hd-r">
+      <button data-mode title="切换全息 / 写实">全息</button>
+      <button data-full title="全屏">全屏</button>
+    </div>
+  </header>
+
+  <aside class="col left">
+    <section class="pn">
+      <h3>校园概况</h3>
+      <div class="kpis" id="kpis"></div>
+    </section>
+    <section class="pn grow">
+      <h3>示范课堂 <em>点击进入</em></h3>
+      <ul id="clist"></ul>
+    </section>
+    <section class="pn">
+      <h3>学科分布</h3>
+      <canvas id="ring" width="420" height="170"></canvas>
+    </section>
+  </aside>
+
+  <aside class="col right">
+    <section class="pn" id="pn-nav">
+      <h3 id="nav-h">楼宇导航</h3>
+      <div id="nav"></div>
+    </section>
+    <section class="pn" id="pn-room" hidden>
+      <h3>当前课堂</h3>
+      <div id="room-info"></div>
+      <div class="room-stat">
+        <div><b id="st-total">0</b><span>应到</span></div>
+        <div><b id="st-here">0</b><span>实到</span></div>
+        <div><b id="st-hand">0</b><span>举手</span></div>
+        <div><b id="st-call">0</b><span>点名</span></div>
+      </div>
+      <div class="room-btns">
+        <button data-act="call">随机点名</button>
+        <button data-act="ask">提问举手</button>
+        <button data-act="talk">小组讨论</button>
+        <button data-act="write">安静书写</button>
+        <button data-act="names">姓名牌</button>
+        <button data-act="video" hidden>实景课堂</button>
+      </div>
+      <button class="go-cw" data-act="cw">▶ 进入课件（全屏上课）</button>
+      <div id="picked"></div>
+    </section>
+    <section class="pn grow" id="pn-feed">
+      <h3>课堂动态 <em>虚拟学生模拟</em></h3>
+      <ul id="feed"></ul>
+    </section>
+    <section class="pn">
+      <h3>互动热度</h3>
+      <canvas id="spark" width="420" height="120"></canvas>
+    </section>
+  </aside>
+
+  <footer id="ft">
+    <div id="crumb"></div>
+    <div class="ft-btns">
+      <button data-back>返回上级</button>
+      <button data-home>校园全景</button>
+      <button data-tour>自动巡游</button>
+    </div>
+  </footer>
+</div>
+
+<div id="tip"></div>
+<div id="flash"></div>
+
+<div id="cw" hidden>
+  <iframe allow="autoplay; fullscreen" title="课件"></iframe>
+  <div class="cw-bar"><button data-cwclose>← 返回教室</button><span id="cw-title"></span></div>
+</div>
+<div id="vid" hidden>
+  <video controls playsinline></video>
+  <button data-vidclose>× 关闭</button>
+</div>
+
+<div id="loader"><div class="ld-ring"></div><p>正在加载校园模型…</p></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/twin.js"></script>
+</body>
+</html>
