@@ -62,11 +62,11 @@ window.Mods = (function(){
       const k = b.dataset.c;
       if(k==='floor'){ G().view('floor', 1800);
         if(done.has('floor')){ task.textContent = '地面已经干干净净。'; return; }
-        task.innerHTML = '地上有纸屑——<b>点地上闪动的金色光圈，把纸屑捡起来</b>（0 / ' + G().room.papers.length + '）';
+        task.innerHTML = '地上有纸屑——<b>点地上的金色光圈，把纸屑捡起来</b>（0 / ' + G().room.papers.length + '）';
         G().room.papers.forEach((p,i)=>{ if(p.tg) return; const h = document.createElement('div'); h.className = 'hot'; root.appendChild(h); hots.push(h);
           rms.push(G().anchor(h, [p.x, .05, p.z], 'room'));
           if(!hots.length) h.dataset.tip = '点光圈捡纸屑'; h.onclick = ()=>{ G().room.pick(i); h.classList.add('gone'); picked++; chime(1200 + picked*30, .5, .05);
-            task.innerHTML = '地上有纸屑——<b>点地上闪动的金色光圈，把纸屑捡起来</b>（' + picked + ' / ' + G().room.papers.length + '）';
+            task.innerHTML = '地上有纸屑——<b>点地上的金色光圈，把纸屑捡起来</b>（' + picked + ' / ' + G().room.papers.length + '）';
             if(G().room.papers.every(p=>p.tg)) finish('floor', '地面：<b>一张纸屑也没有了。</b>'); }; });
       }
       if(k==='board'){ G().view('board', 1800);

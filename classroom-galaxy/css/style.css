@@ -91,10 +91,11 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 .checks button.on,.four button.on{border-color:rgba(255,213,138,.75);background:rgba(255,213,138,.14)}
 .checks button.ok:after,.four button.ok:after{content:"✓";position:absolute;right:8px;top:6px;color:#7dffb0;font-size:16px}
 .task{padding:12px 16px;border-radius:12px;background:rgba(255,213,138,.09);border:1px dashed rgba(255,213,138,.35);font-size:17px}
-.hot{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;border-radius:50%;pointer-events:auto;cursor:pointer;background:radial-gradient(circle,rgba(255,240,200,.95) 0 18%,rgba(255,200,110,.45) 30%,transparent 66%);animation:pulse 1.4s infinite}
+.hot{position:absolute;left:0;top:0;width:54px;height:54px;margin:-27px 0 0 -27px;border-radius:50%;pointer-events:auto;cursor:pointer;background:radial-gradient(circle,rgba(255,240,200,.95) 0 18%,rgba(255,200,110,.45) 30%,transparent 66%)}
 .hot.gone{animation:pop .5s forwards;pointer-events:none}
 .hot{border:2px solid #ffd58a;box-shadow:0 0 16px rgba(255,200,110,.9),inset 0 0 10px rgba(255,200,110,.6);z-index:5}
-.hot::before{content:"";position:absolute;inset:-2px;border-radius:50%;border:2px solid #ffd58a;animation:hotRipple 1.6s ease-out infinite}
+.hot::before{content:"";position:absolute;inset:-9px;border-radius:50%;border:1px solid rgba(255,213,138,.55)}
+.hot:hover{background:radial-gradient(circle,#fff 0 22%,rgba(255,200,110,.7) 34%,transparent 66%);border-color:#fff}
 .hot[data-tip]::after{content:attr(data-tip);position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;
   font-size:15px;font-weight:700;padding:3px 12px;border-radius:12px;background:rgba(20,16,40,.88);color:#ffd58a;border:1px solid rgba(255,213,138,.7)}
 @keyframes hotRipple{to{transform:scale(2.4);opacity:0}}

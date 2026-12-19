@@ -401,7 +401,8 @@
   function roomMat(name, color){
     const u = Object.assign({}, roomU, {uBase:{value:color.clone()}, uKind:{value:{light:1, glass:2, board:3, screen:4, floor:5}[name] || 0}});
     if(name==='screen'){ u.uTex = {value:null}; u.uHasTex = {value:0}; }
-    return new T.ShaderMaterial({uniforms:u, side:T.DoubleSide, vertexShader:VS_STD.replace('varying vec4 vC;','varying vec4 vC; varying vec2 vUv;').replace('vC = vec4(1.);','vC = vec4(1.); vUv = vec2(position.x/2.5 + .5, (position.y-1.18)/1.44);').replace('#ifdef HAS_COLOR','#ifdef NEVER'),
+    const shell = (name==='wall' || name==='floor');
+    return new T.ShaderMaterial({uniforms:u, side:T.DoubleSide, polygonOffset:shell, polygonOffsetFactor:shell ? 2 : 0, polygonOffsetUnits:shell ? 4 : 0, vertexShader:VS_STD.replace('varying vec4 vC;','varying vec4 vC; varying vec2 vUv;').replace('vC = vec4(1.);','vC = vec4(1.); vUv = vec2(position.x/2.5 + .5, (position.y-1.18)/1.44);').replace('#ifdef HAS_COLOR','#ifdef NEVER'),
       fragmentShader:GL+`
       uniform vec3 uBase, uOrigin; uniform float uKind, uSun, uWipe, uHasTex; uniform sampler2D uTex;
       varying vec3 vW; varying vec3 vN; varying vec2 vUv;
@@ -486,7 +487,7 @@
       dx:(Math.random()-.5)*.26, dz:(Math.random()-.5)*.22, dr:(Math.random()-.5)*.5,
       cz:.32 + Math.random()*.25, cx:(Math.random()-.5)*.2, cr:(Math.random()-.5)*.9,
       bx:(Math.random()-.5)*.25, bz:(Math.random()-.5)*.12, br:(Math.random()-.5)*2., bs:Math.random()<.5 }); })();
-  const PAPERS = Array.from({length:16}, ()=>({x:-3.6 + Math.random()*6.6, z:-1.6 + Math.random()*5.2, s:.8 + Math.random()*.6, r:Math.random()*6, t:0, tg:0}));
+  const PAPERS = Array.from({length:16}, (_, i)=>({x:.9 + (i%4)*.8 + Math.random()*.4, z:-1.4 + Math.floor(i/4)*1.15 + Math.random()*.5, s:.8 + Math.random()*.6, r:Math.random()*6, t:0, tg:0}));
   const BIN = new T.Vector3(3.9, 0, 3.4);
   const roomState = {books:0, desks:0, chairs:0, paper:0, tools:0};
   const roomTarget = {books:0, desks:0, chairs:0, paper:0, tools:0};
@@ -681,7 +682,7 @@
     final:   {p:[-190, 72, 190], l:[-15, 62, -50]},
     // 教室（相对 CR）
     room:    {p:[3.9, 2.4, 3.6], l:[-1.2, .8, -1.5], w:'room'},
-    floor:   {p:[1.8, 1.45, 3.0], l:[-.5, 0, 0.5], w:'room'},
+    floor:   {p:[-2.9, 3.2, 3.6], l:[.5, 0, .3], w:'room'},
     board:   {p:[0, 1.7, -.6], l:[0, 1.8, -3.9], w:'room'},
     tools:   {p:[-0.6, 2.7, -1.0], l:[1.1, .3, 2.9], w:'room'},
     desks:   {p:[3.4, 3.0, 4.1], l:[-.8, .3, -.3], w:'room'},
@@ -792,7 +793,7 @@
       camF.p.lerp(target, .08); camF.l.lerp(new T.Vector3(Math.cos(a+1.2)*.6, 6 + c*12, Math.sin(a+1.2)*.6).add(CV), .08); }
     orbit.yaw += (orbit.ty - orbit.yaw)*.08; orbit.pitch += (orbit.tp - orbit.pitch)*.08; orbit.zoom += (orbit.tz - orbit.zoom)*.08;
     const off = camF.p.clone().sub(camF.l);
-    const sph = new T.Spherical().setFromVector3(off); sph.theta += orbit.yaw + Math.sin(t*.12)*.012; sph.phi = Math.max(.08, Math.min(Math.PI-.1, sph.phi - orbit.pitch)); sph.radius *= orbit.zoom;
+    const sph = new T.Spherical().setFromVector3(off); sph.theta += orbit.yaw + (world==='room' ? 0 : Math.sin(t*.12)*.012); sph.phi = Math.max(.08, Math.min(Math.PI-.1, sph.phi - orbit.pitch)); sph.radius *= orbit.zoom;
     if(world==='room') sph.radius = Math.min(sph.radius, 6.2);
     cam.position.copy(camF.l).add(new T.Vector3().setFromSpherical(sph));
     if(world==='room'){ const lp = cam.position.clone().sub(CR); lp.x = Math.max(-4.3, Math.min(4.3, lp.x)); lp.z = Math.max(-3.7, Math.min(3.7, lp.z)); lp.y = Math.max(.4, Math.min(3.4, lp.y)); cam.position.copy(lp.add(CR)); }
