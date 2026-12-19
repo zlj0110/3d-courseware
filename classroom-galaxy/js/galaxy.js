@@ -683,7 +683,7 @@
     room:    {p:[3.9, 2.4, 3.6], l:[-1.2, .8, -1.5], w:'room'},
     floor:   {p:[1.8, 1.45, 3.0], l:[-.5, 0, 0.5], w:'room'},
     board:   {p:[0, 1.7, -.6], l:[0, 1.8, -3.9], w:'room'},
-    tools:   {p:[1.6, 1.35, 1.2], l:[3.6, .5, 3.6], w:'room'},
+    tools:   {p:[-0.6, 2.7, -1.0], l:[1.1, .3, 2.9], w:'room'},
     desks:   {p:[3.4, 3.0, 4.1], l:[-.8, .3, -.3], w:'room'},
     front:   {p:[.4, 1.6, 1.6], l:[0, 1.75, -3.9], w:'room'},
     back:    {p:[.2, 1.6, -1.6], l:[0, 1.8, 3.9], w:'room'},
@@ -734,8 +734,8 @@
     list.forEach((s,i)=>{ x.font = '900 118px "STKaiti","KaiTi","Kaiti SC",serif'; x.fillStyle = ['#ffd27a','#ff9db0','#9fd0ff'][i%3]; x.shadowColor = x.fillStyle; x.shadowBlur = 30; x.fillText(s, 270 + i*540, 225); });
     const tex = new T.CanvasTexture(c);
     sloganMesh = new T.Mesh(new T.PlaneGeometry(5.2, 1.44), new T.ShaderMaterial({uniforms:{uTex:{value:tex}, uTime:U.uTime}, transparent:true, depthWrite:false, vertexShader:`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader:`uniform sampler2D uTex; uniform float uTime; varying vec2 vUv; void main(){ vec4 t = texture2D(uTex, vUv); gl_FragColor = vec4(pow(t.rgb, vec3(2.2))*(2.2+.4*sin(uTime*2.)), t.a); }`}));
-    sloganMesh.position.set(0, 1.9, 3.85); sloganMesh.rotation.y = Math.PI; room.add(sloganMesh);
+      fragmentShader:`uniform sampler2D uTex; uniform float uTime; varying vec2 vUv; void main(){ vec4 t = texture2D(uTex, vUv); gl_FragColor = vec4(pow(t.rgb, vec3(2.2))*2.0, t.a); }`, polygonOffset:true, polygonOffsetFactor:-2, polygonOffsetUnits:-2}));
+    sloganMesh.position.set(0, 1.9, 3.80); sloganMesh.rotation.y = Math.PI; room.add(sloganMesh);
   };
 
   // ------------------------------------------------------------ HTML 锚点：把舞台上的元素钉在 3D 坐标上

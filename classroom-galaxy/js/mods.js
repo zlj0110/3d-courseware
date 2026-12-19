@@ -62,23 +62,23 @@ window.Mods = (function(){
       const k = b.dataset.c;
       if(k==='floor'){ G().view('floor', 1800);
         if(done.has('floor')){ task.textContent = '地面已经干干净净。'; return; }
-        task.innerHTML = '地上有纸屑——<b>点亮光的地方，把它们捡起来</b>（0 / ' + G().room.papers.length + '）';
+        task.innerHTML = '地上有纸屑——<b>点地上闪动的金色光圈，把纸屑捡起来</b>（0 / ' + G().room.papers.length + '）';
         G().room.papers.forEach((p,i)=>{ if(p.tg) return; const h = document.createElement('div'); h.className = 'hot'; root.appendChild(h); hots.push(h);
           rms.push(G().anchor(h, [p.x, .05, p.z], 'room'));
-          h.onclick = ()=>{ G().room.pick(i); h.classList.add('gone'); picked++; chime(1200 + picked*30, .5, .05);
-            task.innerHTML = '地上有纸屑——<b>点亮光的地方，把它们捡起来</b>（' + picked + ' / ' + G().room.papers.length + '）';
+          if(!hots.length) h.dataset.tip = '点光圈捡纸屑'; h.onclick = ()=>{ G().room.pick(i); h.classList.add('gone'); picked++; chime(1200 + picked*30, .5, .05);
+            task.innerHTML = '地上有纸屑——<b>点地上闪动的金色光圈，把纸屑捡起来</b>（' + picked + ' / ' + G().room.papers.length + '）';
             if(G().room.papers.every(p=>p.tg)) finish('floor', '地面：<b>一张纸屑也没有了。</b>'); }; });
       }
       if(k==='board'){ G().view('board', 1800);
         if(done.has('board')){ task.textContent = '黑板已经擦干净了。'; return; }
-        task.innerHTML = '黑板上还有粉笔灰——<b>点一下黑板上的光点，擦干净它</b>';
-        const h = document.createElement('div'); h.className = 'hot'; root.appendChild(h); hots.push(h); rms.push(G().anchor(h, [0, 1.95, -3.75], 'room'));
+        task.innerHTML = '黑板上还有粉笔灰——<b>点黑板上的金色光圈，擦干净它</b>';
+        const h = document.createElement('div'); h.className = 'hot'; root.appendChild(h); hots.push(h); rms.push(G().anchor(h, [0, 1.95, -3.75], 'room')); h.dataset.tip = '点这里擦黑板';
         h.onclick = ()=>{ h.classList.add('gone'); G().set('wipe', 1, 2400); setTimeout(()=>finish('board', '黑板：<b>擦得干干净净。</b>'), 2200); };
       }
       if(k==='tools'){ G().view('tools', 1800);
         if(done.has('tools')){ task.textContent = '劳动工具已经摆整齐了。'; return; }
-        task.innerHTML = '扫帚、拖把、簸箕东倒西歪——<b>点光点，让它们归位</b>';
-        const h = document.createElement('div'); h.className = 'hot'; root.appendChild(h); hots.push(h); rms.push(G().anchor(h, [1.0, .6, 2.6], 'room'));
+        task.innerHTML = '扫帚、拖把、簸箕东倒西歪——<b>点墙角的金色光圈，让它们归位</b>';
+        const h = document.createElement('div'); h.className = 'hot'; root.appendChild(h); hots.push(h); rms.push(G().anchor(h, [.6, .45, 2.95], 'room')); h.dataset.tip = '点这里让工具归位';
         h.onclick = ()=>{ h.classList.add('gone'); G().room.tidy('tools', 1); setTimeout(()=>finish('tools', '工具：<b>整整齐齐靠在墙角。</b>'), 2000); };
       }
     });
