@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蓝染世界 · 靛蓝美术馆策展人计划 3D 互动课件</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nojs" style="position:fixed;inset:0;z-index:99999;background:#1b2a4a;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:20px/1.9 'Microsoft YaHei',sans-serif;padding:40px"><div><div style="font-size:34px;font-weight:900;color:#e6cf9c;margin-bottom:14px">蓝染世界 · 3D 互动课件</div>当前打开方式不能运行课件的动画。<br>请找到这个 .html 文件，<b style="color:#e6cf9c">右键 → 打开方式 → Google Chrome 或 Microsoft Edge</b>。<br><span style="opacity:.7;font-size:16px">（不要在微信 / QQ 的预览窗口或文件预览里直接打开）</span></div></div>
+<script>document.getElementById('nojs').remove()</script>
+<canvas id="gl"></canvas>
+<div id="tip"></div>
+<div id="ink"></div>
+<div id="info"><button class="x" aria-label="关闭">✕</button><div class="kicker">策展笔记 · CURATOR'S NOTE</div><h3></h3><img alt=""><div class="txt"></div></div>
+<div class="zoom" id="zoom"><img alt=""></div>
+
+<div id="stage">
+
+<!-- 00 封面 -->
+<section class="slide" data-title="封面 · 蓝染世界" data-view="cover">
+  <div class="cover">
+    <div class="kicker rv">苏少版八年级上册 · 艺术·美术</div>
+    <div class="note rv" style="margin-top:10px;letter-spacing:.2em">第五单元《青山音韵指间彩》</div>
+    <h1 class="big fx-split" style="margin-top:34px">蓝染世界</h1>
+    <div class="sub rv" style="font:600 21px var(--serif);letter-spacing:.42em;color:var(--ind2);margin-top:18px">靛蓝美术馆 · 策展人计划</div>
+    <div class="rule rv" style="margin:30px 0 24px"></div>
+    <div class="quote rv">“青，取之于蓝，而青于蓝。”<small>—— 《荀子 · 劝学》</small></div>
+    <p class="rv" style="margin-top:26px;font-size:16px">本次单元任务：<b style="color:var(--ind)">为学校艺术节非遗展区设计布展</b>。<br>今天，你是这座美术馆的策展人。</p>
+    <div class="meta rv" style="font:14px var(--sans);letter-spacing:.24em;color:var(--mute);margin-top:12px">主备人　马志达</div>
+    <div class="btns rv" style="margin-top:30px"><button class="btn pri" data-goto="1" style="font-size:18px;padding:15px 34px">进入展厅　→</button></div>
+  </div>
+</section>
+
+<!-- 01 青出于蓝 -->
+<section class="slide" data-title="青出于蓝 · 蓝从哪里来" data-m="0" data-view="plants" data-mod="plants">
+  <div class="wall right rv" style="width:520px" data-root="plants">
+    <div class="kicker">ROOM 01 · 导入</div>
+    <h2 class="ttl">青出于<em>蓝</em></h2>
+    <p class="reveal"><span class="q">“青出于蓝”原本说的是什么？今天又比喻什么？</span><span class="ans" style="display:block">原指靛青从蓝草中提炼而出，颜色却比蓝草更深——点出了古代<b>印染工艺</b>的内涵；后来比喻<b>学生超越老师</b>。</span></p>
+    <div class="rule"></div>
+    <p style="font-family:var(--serif);font-size:17px;color:var(--ind)">一株蓝草，经过浸泡、打靛、沉淀，变成染缸里深沉的蓝；再经由布匹与防染浆的配合，留下白花纹样。</p>
+    <div class="note" style="margin:10px 0 6px">常见蓝草 · 点一点看近景</div>
+    <div class="btns plants-btns"><button class="btn sm" data-k="songlan">菘蓝</button><button class="btn sm" data-k="malan">马蓝</button><button class="btn sm" data-k="liaolan">蓼蓝</button></div>
+    <div class="note" style="margin:16px 0 6px">从蓝草到靛泥 · 依次点亮五个玻璃罐</div>
+    <div class="steps jar-steps"><button class="btn">蓝草</button><button class="btn">浸泡</button><button class="btn">打靛</button><button class="btn">沉淀</button><button class="btn">靛泥</button></div>
+    <div class="detail jar-detail">点击上方步骤，看看“蓝”是怎样被提取出来的。</div>
+  </div>
+</section>
+
+<!-- 02 四大印染 -->
+<section class="slide" data-title="四种“防染”的智慧" data-m="0" data-view="tech" data-mod="tech">
+  <div class="wall left rv" style="width:540px" data-root="tech">
+    <div class="kicker">ROOM 02 · 预学反馈</div>
+    <h2 class="ttl">四种<em>“防染”</em>的智慧</h2>
+    <p>中国古代四大传统印染技艺。请各小组介绍预学成果，点击展品或下方名称查看。</p>
+    <div class="btns tech-btns" style="margin:12px 0 4px"><button class="btn sm" data-k="zharan">扎染·绞缬</button><button class="btn sm" data-k="laran">蜡染·蜡缬</button><button class="btn sm" data-k="jiaran">夹染·夹缬</button><button class="btn sm" data-k="lanyin">型糊染·灰缬</button></div>
+    <div class="detail tech-detail">选择一种技艺。</div>
+    <div class="card reveal" style="margin-top:14px"><div class="q" style="font:700 17px var(--serif);color:var(--ind)">四种技艺的共同原理是什么？</div>
+      <div class="ans"><p><b style="color:var(--ind)">防染</b>：用捆扎、蜡、木版、灰浆等办法，<b>阻止染料接触布的一部分</b>，那里就留下白色花纹。</p>
+      <p style="margin:0">今天走进其中<b>最具设计感</b>的一种——<b style="color:var(--ind3)">型糊染（蓝印花布）</b>，用它来为艺术节布展。</p></div></div>
+  </div>
+</section>
+
+<!-- 03 学习目标 -->
+<section class="slide" data-title="学习目标" data-m="0" data-view="goals">
+  <div class="wall center rv" style="width:1180px;top:150px">
+    <div class="kicker">策展人手册 · LEARNING GOALS</div>
+    <h2 class="ttl">本次策展，我们要达成的<em>四项素养</em></h2>
+    <div class="grid4" style="margin-top:18px">
+      <div class="card"><div class="n">01 · 审美感知</div><h4>看见蓝白之美</h4><p>感知型糊染蓝白相间的色彩美与纹样的形式与内容美。</p></div>
+      <div class="card"><div class="n">02 · 艺术表现</div><h4>动手染一块布</h4><p>能说明型糊染的基本工艺流程和染色原理，小组合作染一块布。</p></div>
+      <div class="card"><div class="n">03 · 创意实践</div><h4>设计非遗展板</h4><p>思考非遗的传承与创新策略，利用蓝染作品合作设计艺术节非遗展板并陈述。</p></div>
+      <div class="card"><div class="n">04 · 文化理解</div><h4>守正而创新</h4><p>理解型糊染背后的民间智慧，认同“非遗凝聚集体记忆、助力文化自信”，理解“守正创新”的基本原则。</p></div>
+    </div>
+    <div class="grid2" style="margin-top:16px">
+      <div class="card" style="border-left:3px solid var(--ind)"><div class="n">重点</div><p>型糊染“刮糊防染”和染色操作规范。</p></div>
+      <div class="card" style="border-left:3px solid var(--gold)"><div class="n">难点</div><p>本土非遗凤翔泥塑向蓝染语言的“概括与简化”转化——借助 AI“泥塑转蓝染”对比图作为思维支架。</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 任务一 -->
+<section class="slide" data-title="任务一 · 工艺与审美" data-m="1" data-view="works">
+  <div class="chapter">
+    <div class="no rv">TASK 01 · 任务一</div>
+    <h2 class="fx-split">工艺与审美</h2>
+    <div class="en rv">蓝 白 之 美 的 技 法 探 究</div>
+    <div class="plate rv"><p>蓝印花布制作工艺，2006 年列入首批国家级非物质文化遗产名录。</p></div>
+  </div>
+</section>
+
+<!-- 05 蓝白之美 -->
+<section class="slide" data-title="蓝白之美 · 作品赏析" data-m="1" data-view="works" data-mod="works">
+  <div class="wall right rv" style="width:520px;top:118px" data-root="works">
+    <div class="kicker">ROOM 03 · 作品赏析</div>
+    <h2 class="ttl">蓝白之美</h2>
+    <p>走近三件蓝印花布作品，从<b>色彩、造型、内容</b>三个角度说说它们美在哪里。</p>
+    <div class="btns works-btns" style="margin:8px 0 14px"><button class="btn sm" data-k="menlian">多子多福门帘</button><button class="btn sm" data-k="doudou">长命百岁肚兜</button><button class="btn sm" data-k="fangjin">富贵长寿方巾</button></div>
+    <div class="card reveal" style="margin-bottom:10px"><div class="q" style="font:700 18px var(--serif);color:var(--ind)">色彩</div><div class="ans"><p>蓝白相间，透出清新、宁静、内敛、朴素的独特美感。</p></div></div>
+    <div class="card reveal" style="margin-bottom:10px"><div class="q" style="font:700 18px var(--serif);color:var(--ind)">造型</div><div class="ans"><p>点、线、面结合的造型语言，赋予单色印染层次丰富的视觉效果。</p></div></div>
+    <div class="card reveal"><div class="q" style="font:700 18px var(--serif);color:var(--ind)">内容</div><div class="ans"><p>“图必有意，意必吉祥”的图案纹样，承载民间大众对生命礼俗与美好生活的朴素愿望。</p></div></div>
+  </div>
+</section>
+
+<!-- 06 工艺视频 -->
+<section class="slide" data-title="一张蓝印花布的诞生" data-m="1" data-view="video" data-mod="craft">
+  <div class="vid rv" style="left:72px;top:118px;width:960px;height:560px">
+    <video src="assets/craft.mp4" poster="assets/craft-poster.jpg" preload="metadata" playsinline></video>
+    <div class="play"><span>▶</span></div>
+  </div>
+  <div class="wall right rv" style="width:470px;top:118px" data-root="craft">
+    <div class="kicker">影像厅 · 寻找手艺</div>
+    <h2 class="ttl" style="font-size:34px">蓝印花布制作工艺</h2>
+    <p class="note">观看视频，按顺序点亮六道工序。</p>
+    <div class="grid2 craft-steps" style="gap:8px;margin-top:10px">
+      <button class="btn sm">01 刻版</button><button class="btn sm">02 刮浆</button><button class="btn sm">03 浸染</button><button class="btn sm">04 除灰</button><button class="btn sm">05 漂洗</button><button class="btn sm">06 晾晒</button>
+    </div>
+    <div class="detail craft-detail">点击工序查看要点。</div>
+    <div class="quote" style="margin-top:16px;font-size:20px">“<span class="blank">防染</span>，是整项技艺的核心。”</div>
+  </div>
+</section>
+
+<!-- 07 任务二 -->
+<section class="slide" data-title="任务二 · 传承与创新" data-m="2" data-view="heritage">
+  <div class="chapter">
+    <div class="no rv">TASK 02 · 任务二</div>
+    <h2 class="fx-split">传承与创新</h2>
+    <div class="en rv">本 土 非 遗 的 “ 蓝 白 转 换 ”</div>
+    <div class="plate rv"><p>守正创新，是非遗传承的基本原则。</p></div>
+  </div>
+</section>
+
+<!-- 08 守正创新 -->
+<section class="slide" data-title="守正与创新 · 小组讨论" data-m="2" data-view="heritage" data-mod="sort">
+  <div class="wall center rv" style="width:1060px;top:128px" data-root="sort">
+    <div class="kicker">小组讨论 · 非遗怎样传下去</div>
+    <h2 class="ttl">守正，还是创新？</h2>
+    <p><b>守正</b>：守住核心技艺。<b>创新</b>：拓展使用空间，创新表现形式。先点一张卡片，再点它所属的展区。</p>
+    <div style="display:grid;grid-template-columns:1fr 1.25fr;gap:24px">
+      <div class="pool"></div>
+      <div class="sortbox">
+        <div class="bucket" data-b="z"><h4>守 正</h4><span class="note">守住核心技艺</span></div>
+        <div class="bucket" data-b="c"><h4>创 新</h4><span class="note">拓展空间 · 创新形式</span></div>
+      </div>
+    </div>
+    <p class="note sort-msg" style="margin-top:10px">讨论小结：制定法律保护非遗、资助非遗传承人、设计开发文创产品……都是让非遗“活”下去的办法。</p>
+  </div>
+</section>
+
+<!-- 09 凤翔泥塑 -->
+<section class="slide" data-title="家乡非遗 · 凤翔泥塑" data-m="2" data-view="clay" data-mod="clay">
+  <div class="wall right rv" style="width:500px;top:300px" data-root="clay">
+    <div class="kicker">ROOM 04 · 家乡宝鸡</div>
+    <h2 class="ttl" style="font-size:36px">凤翔泥塑的三个特点</h2>
+    <div class="card reveal" style="margin-bottom:8px"><div class="q" style="font:700 17px var(--serif);color:var(--ind)">01 造型夸张</div><div class="ans"><p>生肖形象圆浑可爱，大眼、卷尾、短腿，轮廓鲜明。</p></div></div>
+    <div class="card reveal" style="margin-bottom:8px"><div class="q" style="font:700 17px var(--serif);color:var(--ind)">02 纹样繁复</div><div class="ans"><p>花朵、卷草、云纹层层叠加，装饰饱满，体现民间审美中的热闹与吉祥。</p></div></div>
+    <div class="card reveal"><div class="q" style="font:700 17px var(--serif);color:var(--ind)">03 色彩浓烈</div><div class="ans"><p>玫红、翠绿、明黄与墨线相映，对比强烈。</p></div></div>
+    <p class="quote" style="margin-top:14px;font-size:19px">怎样把它们转成蓝白两色？</p>
+  </div>
+</section>
+
+<!-- 10 AI 做减法 -->
+<section class="slide" data-title="AI 助力 · 给泥塑做减法" data-m="2" data-view="trans" data-mod="trans">
+  <div class="wall left rv" style="width:500px;top:130px" data-root="trans">
+    <div class="kicker">难点突破 · AI 思维支架</div>
+    <h2 class="ttl" style="font-size:36px">给泥塑“做<em>减法</em>”</h2>
+    <p>拖动滑块，看右侧展墙上的泥塑老虎如何一步步“转译”成蓝印花布的语言。</p>
+    <input type="range" class="slider" min="0" max="4" step="0.01" value="0">
+    <div class="ticks"><span class="on">原作</span><span>抓轮廓</span><span>去细节</span><span>变平面</span><span>蓝白</span></div>
+    <div class="detail trans-detail"><b>原作</b>　立体的彩绘泥塑，色彩浓艳、纹样繁复。</div>
+    <div class="vs"><div><small>原作</small>立体·繁复·浓艳</div><i>→</i><div><small>转换</small>平面·概括·蓝白</div></div>
+    <div class="btns" style="margin-top:14px"><button class="btn sm trans-play">▶ 自动演示</button></div>
+  </div>
+</section>
+
+<!-- 11 生肖新解 -->
+<section class="slide" data-title="十二生肖新解" data-m="2" data-view="zodiac" data-mod="zodiac">
+  <div class="wall left rv" style="width:470px;top:150px" data-root="zodiac">
+    <div class="kicker">创新表现 · 12 生肖新解</div>
+    <h2 class="ttl" style="font-size:36px">泥塑生肖 × 蓝印花布</h2>
+    <p>借助 AI，把凤翔泥塑的十二生肖转译成蓝印花布的视觉语言。</p>
+    <p class="reveal"><span class="q">找一找：哪些泥塑特点被保留了下来？</span><span class="ans" style="display:block">夸张的<b>大眼、圆浑轮廓</b>保留了；繁复彩纹被<b>概括为点、线、面</b>；浓烈色彩统一为<b>蓝白两色</b>——守住了“神”，换上了“形”。</span></p>
+    <div class="btns" style="margin-top:12px"><button class="btn pri sm zod-zoom">查看大图</button></div>
+  </div>
+</section>
+
+<!-- 12 任务三 -->
+<section class="slide" data-title="任务三 · 实践与表达" data-m="3" data-view="workshop">
+  <div class="chapter" style="top:200px">
+    <div class="no rv">TASK 03 · 任务三</div>
+    <h2 class="fx-split">实践与表达</h2>
+    <div class="en rv">染 色 体 验 与 展 示 设 计</div>
+    <div class="plate rv"><p>教师示范刮糊 → 小组用已上浆晾干的布进行染色。</p></div>
+  </div>
+</section>
+
+<!-- 13 染色体验 -->
+<section class="slide" data-title="染坊体验 · 刮浆与浸染" data-m="3" data-view="bench" data-mod="dye">
+  <div class="wall left rv" style="width:470px;top:108px;padding:26px 30px" data-root="dye">
+    <div class="kicker">ROOM 05 · 染坊</div>
+    <h2 class="ttl" style="font-size:32px;margin:10px 0 6px">亲手染一块蓝印花布</h2>
+    <div class="dyeflow">
+      <div class="row on" data-s="0"><div class="k">1</div><div style="flex:1"><h5>选花版</h5><div class="btns pat-btns"><button class="btn sm on" data-p="fish">鱼纹</button><button class="btn sm" data-p="shou">寿纹方巾</button><button class="btn sm" data-p="clay">泥塑虎</button></div></div></div>
+      <div class="row" data-s="1"><div class="k">2</div><div style="flex:1"><h5>刮浆 · 防染</h5><p>在布上<b>按住拖动</b>刮刀，把防染浆刮进花版镂空处。</p><div class="meter"><i></i></div><button class="btn sm quick-a" style="margin-top:6px">一键刮满</button></div></div>
+      <div class="row" data-s="2"><div class="k">3</div><div style="flex:1"><h5>浸染 · 氧化</h5><p>将布平整地浸入染料，浸染片刻拿出——看它在空气里由绿变蓝。浸得越多，蓝越深。</p><div class="dips"><i></i><i></i><i></i><i></i><i></i></div><button class="btn sm pri dip-btn">浸入染缸</button></div></div>
+      <div class="row" data-s="3"><div class="k">4</div><div style="flex:1"><h5>除灰 · 漂洗</h5><p>洗去浮色，<b>拖动刮刀刮掉灰浆</b>，白色花纹出现了。</p><div class="meter"><i></i></div><button class="btn sm quick-b" style="margin-top:6px">一键除灰</button></div></div>
+      <div class="row" data-s="4"><div class="k">5</div><div style="flex:1"><h5>悬挂 · 晾干</h5><button class="btn sm pri hang-btn">挂上晾布架</button> <button class="btn sm again-btn">再染一块</button></div></div>
+    </div>
+    <p class="note" style="margin:10px 0 0">课堂实践照片见展墙 · 点击可查看</p>
+  </div>
+</section>
+
+<!-- 14 展示设计 -->
+<section class="slide" data-title="展示设计 · 让展品说话" data-m="3" data-view="curate" data-mod="curate">
+  <div class="wall left rv" style="width:400px;top:108px;padding:24px 26px" data-root="curate">
+    <div class="kicker">策展墙 · 让展品说话</div>
+    <h2 class="ttl" style="font-size:30px;margin:10px 0 4px">布置艺术节展板</h2>
+    <p class="note" style="margin:0">点作品加到墙上 · 在墙上拖动摆放 · 选中后可调方向</p>
+    <div class="palette"></div>
+    <div class="btns" style="gap:6px"><button class="btn sm" data-r="0">横平</button><button class="btn sm" data-r="-12">斜置</button><button class="btn sm" data-r="90">转 90°</button><button class="btn sm cur-del">移除</button><button class="btn sm cur-clear">清空</button></div>
+    <div class="btns" style="gap:6px;margin-top:8px"><button class="btn sm gold cur-demo">示范布展</button><button class="btn sm pri cur-open">✦ 开展亮灯</button></div>
+  </div>
+  <div class="wall right rv cur-check" style="width:380px;top:108px;padding:24px 26px">
+    <div class="kicker">展示设计三要素</div>
+    <div class="checks" style="margin-top:10px">
+      <label><input type="checkbox"><span><b>方向</b>　横挂、竖垂、斜置带来不同的动势；重复方向能形成统一的视觉秩序。</span></label>
+      <label><input type="checkbox"><span><b>疏密</b>　聚与散决定呼吸感。留白不是空，而是给纹样和观众都留下观看的空间。</span></label>
+      <label><input type="checkbox"><span><b>节奏</b>　深蓝与留白相互穿插，安排主次与节奏，让视线在展板上有停留、有移动。</span></label>
+    </div>
+    <p class="note" style="margin-top:12px">还可以想一想：对比 · 平面与立体 · 图案与纹样</p>
+    <p class="note">完成后请小组代表陈述设计思路，全班投票选出“最佳策展团队”。</p>
+  </div>
+</section>
+
+<!-- 15 自评量规 -->
+<section class="slide" data-title="自评量规" data-m="4" data-view="finale" data-mod="rubric">
+  <div class="wall center rv" style="width:1180px;top:118px;padding:28px 36px" data-root="rubric">
+    <div class="kicker">策展人自评 · SELF-ASSESSMENT</div>
+    <h2 class="ttl" style="font-size:34px;margin:10px 0 0">给自己的这次策展打个分</h2>
+    <table class="rubric">
+      <tr><th>审美感知</th><td><span class="s">★★★</span>理解防染原理，知道型染的工艺步骤，感知并能说出其美感</td><td><span class="s">★★</span>知道防染原理，大致了解创作步骤，能感知到蓝白之美</td><td><span class="s">★</span>不懂防染原理，不了解步骤，感受不到美</td></tr>
+      <tr><th>创意实践<br>艺术表现</th><td><span class="s">★★★</span>理解非遗融合思路，积极参与展板布置，清晰陈述设计思路</td><td><span class="s">★★</span>知道非遗融合思路，布展设计参与度一般</td><td><span class="s">★</span>对非遗融合、展示设计无感，且不参与</td></tr>
+      <tr><th>文化理解</th><td><span class="s">★★★</span>认识到并说出蓝染的文化价值，对传承非遗有自己的想法</td><td><span class="s">★★</span>能认识到非遗的价值，对非遗传承没想法</td><td><span class="s">★</span>对非遗价值及其传承无感</td></tr>
+    </table>
+    <p class="note rub-msg" style="margin:14px 0 0">每一行点选最符合自己的一格。</p>
+  </div>
+</section>
+
+<!-- 16 小结 + 图与底 -->
+<section class="slide" data-title="小结 · 延伸《刀言纸语》" data-m="4" data-view="hall" data-mod="figure">
+  <div class="wall left rv" style="width:600px;top:130px">
+    <div class="kicker">课堂小结</div>
+    <h2 class="ttl" style="font-size:34px">守正创新，把非遗带进生活</h2>
+    <p>以型糊染、泥塑等为代表的非物质文化遗产，串联起一代又一代人对于家乡的记忆，强化着我们对家乡本土文化的认同感，最终让我们对自己的文化充满自信，让我们更加热爱自己的家乡。</p>
+    <p class="quote" style="font-size:19px;margin-top:14px">期待大家在艺术节上惊艳全场的布展！</p>
+  </div>
+  <div class="wall right rv" style="width:600px;top:130px" data-root="figure">
+    <div class="kicker">延伸 · 下节课《刀言纸语》</div>
+    <h2 class="ttl" style="font-size:32px">镂空与防染 ＝ <em>图与底</em></h2>
+    <p>剪纸的镂空与型糊染的防染，都是用“遮挡”和“镂空”来安排“图与底”（正负形）。</p>
+    <div class="fig">
+      <div class="pc"><img src="assets/papercut.png" alt="剪纸"></div>
+      <div class="btns" style="flex-direction:column"><button class="btn sm on" data-f="">剪纸 · 图</button><button class="btn sm" data-f="blue">换成蓝染</button><button class="btn sm" data-f="neg">看“底”</button></div>
+    </div>
+  </div>
+</section>
+
+<!-- 17 板书 -->
+<section class="slide" data-title="板书" data-m="4" data-view="hall">
+  <div class="board rv">
+    <svg viewBox="0 0 1120 640"><path d="M520 320 C580 320 580 140 640 140 M520 320 L640 320 M520 320 C580 320 580 500 640 500" fill="none" stroke="#24407a" stroke-width="2"/></svg>
+    <div class="core">蓝染世界<small>—— 型 糊 染</small></div>
+    <div class="br" style="top:96px"><b>审美</b><span>色彩 · 造型 · 内容　“图必有意，意必吉祥”</span></div>
+    <div class="br" style="top:276px"><b>工艺</b><span>刻版 → 刮浆 → 浸染 → 除灰 → 漂洗 → 晾晒　核心：防染</span></div>
+    <div class="br" style="top:456px"><b>非遗融合</b><span>守正创新 · 凤翔泥塑 “蓝白转换” · 艺术节布展</span></div>
+  </div>
+</section>
+
+<!-- 18 结语 -->
+<section class="slide" data-title="结语" data-m="4" data-view="finale">
+  <div class="chapter" style="top:280px">
+    <div class="no rv">THANK YOU · 闭馆</div>
+    <h2 class="fx-split">青出于蓝</h2>
+    <div class="en rv">愿 你 们 青 出 于 蓝 而 胜 于 蓝</div>
+    <div class="plate rv"><p>守正创新，把非遗带进生活。</p></div>
+  </div>
+</section>
+
+<div id="trail"></div>
+<div id="nav"><button data-act="snd" title="声音">♪</button><button data-act="menu" title="目录 (M)">☰</button><button data-act="prev" title="上一页 (←)">←</button><span class="cnt"></span><button data-act="next" title="下一页 (→)">→</button><button data-act="fs" title="全屏">⛶</button></div>
+<div id="progress"></div>
+<div id="hint"></div>
+</div>
+<div id="menu"><div class="grid"></div></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/gallery.js"></script>
+<script src="js/mods.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

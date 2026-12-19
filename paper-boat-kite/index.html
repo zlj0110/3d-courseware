@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>纸船和风筝 · 山谷溪流友谊之旅 3D 互动课件</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div id="nojs" style="position:fixed;inset:0;z-index:99999;background:#4a3426;color:#fff;display:flex;align-items:center;justify-content:center;text-align:center;font:20px/1.9 'Microsoft YaHei',sans-serif;padding:40px"><div><div style="font-size:34px;font-weight:900;color:#ffd27a;margin-bottom:14px">纸船和风筝 · 3D 互动课件</div>当前打开方式不能运行课件的动画。<br>请找到这个 .html 文件，<b style="color:#ffd27a">右键 → 打开方式 → Google Chrome 或 Microsoft Edge</b>。<br><span style="opacity:.7;font-size:16px">（不要在微信 / QQ 的预览窗口或文件预览里直接打开）</span></div></div>
+<script>document.getElementById('nojs').remove()</script>
+<canvas id="gl"></canvas>
+<div id="tip"></div>
+<audio id="a-heart" src="assets/heartbreak.mp3" preload="auto"></audio>
+<audio id="a-piano" src="assets/piano.mp3" preload="auto" loop></audio>
+
+<div id="stage">
+
+<!-- 00 封面 -->
+<section class="slide" id="s-cover" data-title="封面" data-view="overview" data-side="-.35" data-mood="day">
+  <div class="cv">
+    <div class="kicker rv">统编版二年级上册 · 第二课时</div>
+    <h1 class="big fx-split" style="margin-top:26px"><span class="num">22</span>纸船和风筝</h1>
+    <div class="sub rv">🍂 山谷溪流 · 友谊之旅 —— 一起来当友谊小使者</div><br>
+    <div class="meta rv">主备人：曹碧琳　审核人：赵凤雁　班级：二（1）班</div>
+    <div class="btns rv" style="margin-top:34px"><button class="btn pri" data-goto="1" style="font-size:22px;padding:14px 30px">出发去山谷 ▶</button></div>
+    <p class="note rv" style="margin-top:18px;background:#fffaf0bb;display:inline-block;padding:4px 12px;border-radius:10px">提示：拖动空白处可以环顾山谷 · 滚轮缩放 · 点一点小房子和小动物 · ←/→ 翻页</p>
+  </div>
+  <div class="char wave bl" data-char="lele" style="right:110px;bottom:40px;width:220px;--from:300px" data-say="你好！我是森林小精灵*乐乐*。欢迎来到小熊和松鼠住的山谷！"></div>
+</section>
+
+<!-- 01 乐乐导入视频 -->
+<section class="slide" data-title="乐乐邀请你当友谊小使者" data-m="0" data-view="valley" data-side="-.4" data-mood="day">
+  <div class="kicker rv" style="position:absolute;left:80px;top:104px">情境导入</div>
+  <h2 class="ttl rv" style="position:absolute;left:80px;top:130px;color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:0 4px 0 var(--ink)">AI乐乐的邀请：一起来当<em>友谊小使者</em></h2>
+  <div class="vid rv z" style="position:absolute;left:80px;top:220px;width:1000px;height:563px">
+    <video src="assets/lele-intro.mp4" poster="assets/lele-intro-poster.jpg" preload="metadata" playsinline></video>
+    <div class="play"><span>▶</span></div>
+  </div>
+  <div class="char bl" data-char="lele" style="right:120px;bottom:60px;width:230px;--from:300px" data-say="点开视频，听听我要邀请大家做什么吧！🔊"></div>
+</section>
+
+<!-- 02 字词大闯关 -->
+<section class="slide" data-title="字词大闯关" data-m="0" data-view="foot" data-side="-.45" data-mood="day" data-mod="words">
+  <div class="paper right" style="width:820px;bottom:auto" data-root="words">
+    <div class="kicker">字词大闯关</div>
+    <h2 class="ttl">点一点<em>风筝卡</em>，读一读生字</h2>
+    <div class="kites" style="margin-top:26px">
+      <div class="kcard" style="--c1:#e94e3c;--c2:#f6c445;--k:0"><div class="in"><div class="f">漂</div><div class="b"><div><small>piāo</small>漂</div></div></div></div>
+      <div class="kcard" style="--c1:#3fa7e0;--c2:#58b368;--k:1"><div class="in"><div class="f">愿</div><div class="b"><div><small>yuàn</small>愿</div></div></div></div>
+      <div class="kcard" style="--c1:#f08a3c;--c2:#e94e3c;--k:2"><div class="in"><div class="f">但</div><div class="b"><div><small>dàn</small>但</div></div></div></div>
+      <div class="kcard" style="--c1:#7b6cf0;--c2:#3fc1c9;--k:3"><div class="in"><div class="f">抓</div><div class="b"><div><small>zhuā</small>抓</div></div></div></div>
+      <div class="kcard" style="--c1:#58b368;--c2:#f6c445;--k:4"><div class="in"><div class="f">取</div><div class="b"><div><small>qǔ</small>取</div></div></div></div>
+      <div class="kcard" style="--c1:#ef7f9a;--c2:#3fa7e0;--k:5"><div class="in"><div class="f">哭</div><div class="b"><div><small>kū</small>哭</div></div></div></div>
+    </div>
+    <div style="margin-top:62px">
+      <div style="font-weight:900;font-size:20px;margin-bottom:10px">🎐 词语开火车（点一点读）</div>
+      <div class="btns words-row">
+        <button class="btn" data-py="piāo wa piāo">飘哇飘</button><button class="btn" data-py="yuàn yì">愿意</button><button class="btn" data-py="xìng fú">幸福</button>
+        <button class="btn" data-py="dàn shì">但是</button><button class="btn" data-py="zhuā zhù">抓住</button><button class="btn" data-py="kū le">哭了</button>
+      </div>
+      <div class="py-show" style="height:44px;margin-top:14px;font:900 30px var(--round);color:var(--orange)"></div>
+    </div>
+  </div>
+  <div class="char" data-char="lele" style="left:150px;bottom:40px;width:210px" data-say="小熊家门口的风筝卡，*翻过来*就能看到拼音哦！"></div>
+</section>
+
+<!-- 03 回顾课文 -->
+<section class="slide" data-title="回顾课文" data-m="0" data-view="stream" data-mood="day">
+  <div class="kicker rv" style="position:absolute;left:180px;top:120px">回顾课文</div>
+  <div class="vid rv z" style="position:absolute;left:180px;top:165px;width:1240px;height:537px">
+    <video src="assets/review.mp4" poster="assets/review-poster.jpg" preload="metadata" playsinline></video>
+    <div class="play"><span>▶</span></div>
+  </div>
+  <p class="note rv" style="position:absolute;left:180px;top:725px;background:#fffaf0cc;padding:6px 14px;border-radius:10px;font-size:17px;color:var(--ink2)">边看边想：纸船和风筝让小熊和松鼠之间发生了什么事？</p>
+</section>
+
+<!-- 04 友谊三部曲 -->
+<section class="slide" data-title="友谊三部曲" data-m="1" data-view="both" data-mood="day" data-mod="stages">
+  <div class="paper" style="left:70px;right:70px;top:330px" data-root="stages">
+    <div class="kicker">梳理故事 · 友谊三部曲</div>
+    <div class="stage3" style="margin-top:16px">
+      <div class="card" data-st="happy"><img src="assets/stage1.png" alt="成为好朋友"><p>纸船和风筝让小熊和松鼠<span class="blank" style="min-width:6em">成为好朋友</span>；</p></div>
+      <div class="card" data-st="sad"><img src="assets/stage2.png" alt="吵架"><p>有一天，它们<span class="blank">吵架了</span>，俩人都很难过；</p></div>
+      <div class="card" data-st="sunset"><img src="assets/stage3.png" alt="和好"><p>后来，纸船和风筝又让他俩<span class="blank">和好了</span>。</p></div>
+    </div>
+    <p class="note" style="margin-top:12px;text-align:center">点图片，山谷的天气会跟着故事变化；点虚线，答案就出现。</p>
+  </div>
+  <div class="rv" style="position:absolute;left:0;right:0;top:110px;text-align:center"><h1 class="big" style="font-size:72px">友谊三部曲</h1></div>
+</section>
+
+<!-- 05 任务1 默读 -->
+<section class="slide" data-title="任务1：默读课文2-6段" data-m="1" data-view="valley" data-side=".42" data-mood="day" data-mod="read">
+  <div class="paper left" style="width:700px" data-root="read">
+    <div class="kicker">任务一 · 默读品析</div>
+    <h2 class="ttl" style="font-size:32px">默读 2—6 自然段，用“——”画出<em>纸船和风筝</em>是怎么到达对方家门口的。</h2>
+    <div style="display:flex;gap:18px;margin-top:14px">
+      <img class="tb" src="assets/textbook.jpg" alt="课文" style="width:330px;height:480px;object-fit:cover;object-position:top;border-radius:12px;border:2px solid var(--line);cursor:zoom-in">
+      <div style="flex:1">
+        <div class="card" style="background:#fdf3e3;border-color:#f2d3a6"><b style="font-size:20px">📖 默读要求</b><p style="font-size:20px;line-height:1.9;margin-top:6px">① 集中注意力<br>② 不出声，不指读</p></div>
+        <div class="card" style="margin-top:14px"><b style="font-size:19px">🔍 在山谷里找一找（点 3D 场景）</b>
+          <ul class="find" style="list-style:none;margin-top:8px;font-size:18px;line-height:2">
+            <li data-k="squirrelHouse">⬜ 松鼠住在哪儿？</li><li data-k="bearHouse">⬜ 小熊住在哪儿？</li><li data-k="stream">⬜ 小溪往哪儿流？</li>
+          </ul></div>
+      </div>
+    </div>
+  </div>
+  <div class="zoom" style="position:absolute;inset:0;display:none;background:#0008;z-index:30;place-items:center;cursor:zoom-out"><img src="assets/textbook.jpg" alt="课文" style="height:860px;border-radius:12px;box-shadow:0 20px 60px #000"></div>
+</section>
+
+<!-- 06 纸船漂 风筝飘 -->
+<section class="slide" data-title="纸船漂哇漂，风筝飘哇飘" data-m="2" data-view="valley" data-side=".3" data-mood="happy" data-mod="journey">
+  <div class="paper left" style="width:600px;bottom:auto" data-root="journey">
+    <div class="kicker">跟着纸船和风筝去旅行</div>
+    <div class="quote kai" style="margin-top:18px;font-size:27px">纸船<b>漂</b>哇<b>漂</b>，漂到了小熊家门口。</div>
+    <button class="btn sky" data-act="boat" style="margin-top:12px">⛵ 松鼠放纸船</button>
+    <div class="quote kai" style="margin-top:22px;font-size:27px">风筝乘着风，<b>飘</b>哇<b>飘</b>，飘到了松鼠家门口。</div>
+    <button class="btn pri" data-act="kite" style="margin-top:12px">🪁 小熊放风筝</button>
+    <p class="lead" style="margin-top:18px;font-size:19px">松鼠住在<b>山顶</b>，小溪往下流——纸船<b>不能漂到山上去</b>，所以小熊扎了风筝。</p>
+  </div>
+</section>
+
+<!-- 07 漂 / 飘 -->
+<section class="slide" data-title="辨一辨：漂和飘" data-m="2" data-view="valley" data-side="-.38" data-mood="happy" data-mod="sort">
+  <div class="paper right" style="width:760px" data-root="sort">
+    <div class="kicker">辨一辨 · 漂和飘</div>
+    <div class="sort" style="margin-top:14px">
+      <div class="zone water"><h4>漂 <small>三点水 · 在水上</small></h4><div class="got"></div></div>
+      <div class="zone wind"><h4>飘 <small>风字旁 · 在风里</small></h4><div class="got"></div></div>
+    </div>
+    <div class="pool">
+      <div class="item" data-a="漂"><span>纸船（　）哇（　）</span><button>漂</button><button>飘</button></div>
+      <div class="item" data-a="飘"><span>风筝（　）哇（　）</span><button>漂</button><button>飘</button></div>
+      <div class="item" data-a="飘"><span>雪花（　）落</span><button>漂</button><button>飘</button></div>
+      <div class="item" data-a="漂"><span>树叶在河面上（　）着</span><button>漂</button><button>飘</button></div>
+      <div class="item" data-a="飘"><span>红旗（　）扬</span><button>漂</button><button>飘</button></div>
+      <div class="item" data-a="漂"><span>小木块（　）在水上</span><button>漂</button><button>飘</button></div>
+    </div>
+    <p class="note" style="text-align:center">选对了，字会跑进 3D 山谷：“漂”跟着小溪走，“飘”跟着风儿飞！</p>
+  </div>
+  <div class="char sm" data-char="lele" style="left:110px;bottom:40px" data-say="和*水*有关用“漂”，和*风*有关用“飘”！"></div>
+</section>
+
+<!-- 08 乐坏了 -->
+<section class="slide" data-title="品读：乐坏了" data-m="2" data-view="both" data-side=".35" data-mood="happy" data-chars="happy" data-mod="gifts">
+  <div class="paper left" style="width:700px;bottom:auto" data-root="gifts">
+    <div class="kicker">品读 · 乐坏了</div>
+    <div class="quote kai" style="margin-top:14px;font-size:24px;line-height:1.8">小熊拿起纸船一看，<b>乐坏了</b>。纸船里放着一个<b>小松果</b>，松果上挂着一张纸条，上面写着：“<b>祝你快乐！</b>”</div>
+    <button class="btn sky" data-act="g1" style="margin-top:8px">🌰 看看小熊收到的礼物</button>
+    <div class="quote kai" style="margin-top:14px;font-size:24px;line-height:1.8">松鼠一把抓住风筝的线一看，也<b>乐坏了</b>。风筝上挂着一个<b>草莓</b>，风筝的翅膀上写着：“<b>祝你幸福！</b>”</div>
+    <button class="btn pri" data-act="g2" style="margin-top:8px">🍓 看看松鼠收到的礼物</button>
+    <div class="card reveal" style="margin-top:16px"><div class="q" style="font-weight:900;font-size:19px">💭 小松果、草莓都不是什么宝贝，他们为什么还“乐坏了”？</div>
+      <span class="ans" style="font-size:19px">因为这是<b>好朋友</b>送的礼物，里面藏着好朋友的<b>祝福和心意</b>！</span></div>
+    <div class="moodbar" style="margin-top:12px"><span class="face">😊</span><span><i></i></span><b style="font-size:16px">开心值</b></div>
+  </div>
+</section>
+
+<!-- 09 吵架 -->
+<section class="slide" data-title="有一天，他们吵架了" data-m="3" data-view="both" data-mood="sad" data-chars="sad" data-mod="quarrel">
+  <div class="rv" style="position:absolute;left:0;right:0;top:130px;text-align:center"><h1 class="big" style="font-size:96px;color:#cfd8e3">💔 吵架了</h1></div>
+  <div class="paper no-tape rv z" style="left:290px;right:290px;top:330px;padding:34px 46px;background:#f4f1ec" data-root="quarrel">
+    <p class="kai" style="font-size:38px;line-height:1.8;text-align:center">山顶上再也看不到<b style="color:#5f7d9c">飘荡</b>的风筝，<br>小溪里再也看不到<b style="color:#5f7d9c">漂流</b>的纸船了。</p>
+    <div class="btns" style="justify-content:center;margin-top:18px"><button class="btn" data-act="heart">🔊 听一听：心碎的声音</button></div>
+  </div>
+  <div class="char sad" data-char="bear" style="left:120px;bottom:40px;width:190px" data-say="哼……"></div>
+  <div class="char sad flip bl" data-char="squirrel" style="right:120px;bottom:40px;width:170px;--from:260px" data-say="哼……"></div>
+</section>
+
+<!-- 10 任务2 不好意思 -->
+<section class="slide" data-title="任务2：很难过，不好意思" data-m="3" data-view="both" data-mood="sad" data-chars="sad" data-mod="sorry">
+  <div class="paper left" style="width:590px;bottom:auto" data-root="sorry">
+    <div class="kicker">任务二 · 情境研讨</div>
+    <div class="quote kai" style="margin-top:14px;font-size:24px;line-height:1.85">小熊很难过。他还是<b>每天</b>扎一只风筝，但是<b>不好意思</b>把风筝放起来，就把风筝挂在高高的树枝上。</div>
+    <div class="btns" style="margin-top:10px;align-items:center"><button class="btn pri" data-act="kite">🪁 又扎了一只</button><span class="note k-n">树上 0 只风筝</span></div>
+    <div class="quote kai" style="margin-top:16px;font-size:24px;line-height:1.85">松鼠也很难过。他还是<b>每天</b>折一只纸船，他也<b>不好意思</b>把纸船放进小溪，就把纸船放在屋顶上。</div>
+    <div class="btns" style="margin-top:10px;align-items:center"><button class="btn sky" data-act="boat">⛵ 又折了一只</button><span class="note b-n">屋顶 0 只纸船</span></div>
+  </div>
+  <div class="paper right no-tape" style="width:430px;top:auto;bottom:36px;padding:22px 26px">
+    <b style="font-size:19px">💭 他们心里是怎么想的？</b>
+    <p class="lead" style="font-size:19px;margin-top:6px">心里很<span class="blank">想念</span>对方，却又<span class="blank" style="min-width:5em">不好意思</span>先开口。</p>
+  </div>
+</section>
+
+<!-- 11 傍晚 -->
+<section class="slide" data-title="一个人的傍晚" data-m="3" data-view="dusk" data-side="0" data-mood="dusk" data-tree="7" data-chars="sad" data-mod="dusk">
+  <div class="paper no-tape" style="left:170px;right:170px;bottom:30px;padding:22px 40px;background:#fff7ecf0" data-root="dusk">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="kicker">傍晚 · 读一读，想一想</div><button class="btn gold" data-act="piano">🎹 配乐 <span>播放</span></button></div>
+    <p class="kai" style="font-size:24px;line-height:1.75;margin-top:12px">曾经，他们一起吃饭，一起玩耍，现在却只有自己一个人，所以，小熊很难过，松鼠也很难过。</p>
+    <p class="kai" style="font-size:24px;line-height:1.75">曾经，他们一起聊天，一起分享，现在却只能默默憋在心里，所以，<span class="blank" style="min-width:12em">小熊很难过，松鼠也很难过</span>。</p>
+    <p class="kai" style="font-size:24px;line-height:1.75">曾经，他们互相帮助，互相鼓励，现在却只能自己独自承受，所以，<span class="blank" style="min-width:12em">小熊很难过，松鼠也很难过</span>。</p>
+  </div>
+</section>
+
+<!-- 12 模拟采访 -->
+<section class="slide" data-title="模拟采访：说说心里话" data-m="3" data-view="both" data-mood="dusk" data-tree="7" data-chars="sad" data-mod="interview">
+  <div class="rv" style="position:absolute;left:0;right:0;top:100px;text-align:center"><span class="mic">🎤</span><h2 class="ttl" style="color:#fff;-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;font-size:46px;text-shadow:0 4px 0 var(--ink)">小记者模拟采访</h2></div>
+  <div class="paper no-tape" style="left:300px;width:470px;top:300px;padding:22px 24px" data-root="interview">
+    <p style="font-weight:900;font-size:21px;line-height:1.6">小熊小熊，你们都吵架了，你为什么还要每天扎风筝呀？</p>
+    <div class="thought" style="margin-top:12px">
+      <button><em>💭 点开小熊的心里话①</em><span>我想念松鼠，想和他一起玩。</span></button>
+      <button><em>💭 点开小熊的心里话②</em><span>我希望有一天能和好，再把风筝送给他。</span></button>
+    </div>
+  </div>
+  <div class="paper no-tape" style="right:300px;width:470px;top:300px;padding:22px 24px">
+    <p style="font-weight:900;font-size:21px;line-height:1.6">松鼠松鼠，你们都吵架了，你为什么还要每天折纸船呀？</p>
+    <div class="thought" style="margin-top:12px">
+      <button><em>💭 点开松鼠的心里话①</em><span>我也很想小熊，可是不好意思先说。</span></button>
+      <button><em>💭 点开松鼠的心里话②</em><span>我在等一个机会，把纸船送给他。</span></button>
+    </div>
+  </div>
+  <div class="char sm" data-char="bear" style="left:110px;bottom:40px;width:170px" data-say=""></div>
+  <div class="char sm flip" data-char="squirrel" style="right:110px;bottom:40px;width:150px;--from:260px" data-say=""></div>
+</section>
+
+<!-- 13 任务3 和好 -->
+<section class="slide" data-title="任务3：主动和好" data-m="4" data-view="valley" data-side=".3" data-mood="dusk" data-tree="7" data-chars="sad" data-mod="makeup">
+  <div class="paper left" style="width:590px;bottom:auto" data-root="makeup">
+    <div class="kicker">任务三 · 主动和好</div>
+    <h2 class="ttl" style="font-size:30px">松鼠终于<em>主动</em>迈出了一步……</h2>
+    <ol class="steps" style="list-style:none;margin-top:16px;display:flex;flex-direction:column;gap:14px">
+      <li><button class="btn sky" data-act="s1">① 松鼠折纸船，写上纸条</button></li>
+      <li><button class="btn pri" data-act="s2" disabled>② 小熊扎风筝，放上天空</button></li>
+    </ol>
+    <div class="quote kai out1" style="margin-top:16px;font-size:24px;opacity:.15;transition:.6s">纸条：“如果你愿意和好，就放一只风筝吧。”</div>
+    <div class="quote kai out2" style="margin-top:12px;font-size:26px;opacity:.15;transition:.6s">傍晚，松鼠看见一只美丽的风筝朝他飞来，<b>高兴得哭了</b>。</div>
+  </div>
+</section>
+
+<!-- 14 两种开心 -->
+<section class="slide" data-title="对比：两种开心" data-m="4" data-view="both" data-side="-.1" data-mood="sunset" data-chars="happy">
+  <div class="rv" style="position:absolute;left:0;right:0;top:100px;text-align:center"><h1 class="big" style="font-size:68px">两种开心，一样吗？</h1></div>
+  <div class="paper no-tape" style="left:180px;width:580px;top:270px;padding:26px 30px">
+    <div class="kicker">刚成为好朋友</div>
+    <p class="kai" style="font-size:42px;margin-top:10px;text-align:center"><b>乐坏了</b> 😄</p>
+    <div class="card reveal" style="margin-top:10px"><div class="q" style="font-weight:900;font-size:19px">为什么开心？</div><span class="ans" style="font-size:19px">收到朋友的礼物和祝福，有了新朋友，<b>非常快乐</b>。</span></div>
+  </div>
+  <div class="paper no-tape" style="right:180px;width:580px;top:270px;padding:26px 30px">
+    <div class="kicker">吵架后又和好</div>
+    <p class="kai" style="font-size:42px;margin-top:10px;text-align:center"><b>高兴得哭了</b> 🥹</p>
+    <div class="card reveal" style="margin-top:10px"><div class="q" style="font-weight:900;font-size:19px">为什么开心到哭？</div><span class="ans" style="font-size:19px">差点失去的友谊又回来了，<b>失而复得</b>，所以更珍惜、更感动。</span></div>
+  </div>
+  <div class="paper no-tape rv" style="left:420px;right:420px;top:640px;padding:18px 26px;text-align:center;background:#fff2d6"><p style="font-size:22px;font-weight:900">失而复得的友谊，更要好好<span class="blank">珍惜</span>！</p></div>
+</section>
+
+<!-- 15 心里话风筝 -->
+<section class="slide" data-title="放飞心里话" data-m="4" data-view="sky" data-side=".3" data-mood="sunset" data-wish="1" data-mod="wish">
+  <div class="paper left" style="width:560px;bottom:auto" data-root="wish">
+    <div class="kicker">说一说 · 心里话</div>
+    <h2 class="ttl" style="font-size:30px">想一想，你想对你的好朋友说一句什么<em>心里话</em>？</h2>
+    <textarea class="wish" maxlength="18" placeholder="在这里写下心里话（18字以内）……" style="margin-top:14px"></textarea>
+    <div class="btns" style="margin-top:12px"><button class="btn pri" data-act="fly">🪁 放飞心里话风筝</button></div>
+    <div class="note" style="margin-top:12px">也可以点一句试试：</div>
+    <div class="btns presets" style="margin-top:6px;gap:8px">
+      <button class="btn" style="font-size:15px;padding:7px 12px">对不起，我们和好吧！</button>
+      <button class="btn" style="font-size:15px;padding:7px 12px">谢谢你一直陪着我！</button>
+      <button class="btn" style="font-size:15px;padding:7px 12px">我们永远是好朋友！</button>
+    </div>
+    <div class="wlist"></div>
+  </div>
+</section>
+
+<!-- 16 任务4 讲故事 -->
+<section class="slide" data-title="任务4：练成“童话大王”" data-m="5" data-view="valley" data-side=".3" data-mood="day" data-mod="tell">
+  <div class="paper left" style="width:640px;bottom:auto" data-root="tell">
+    <div class="kicker">任务四 · 练成“童话大王”</div>
+    <h2 class="ttl" style="font-size:32px">根据提示，<em>完整</em>讲讲这个故事</h2>
+    <div class="ladder" style="margin-top:20px;display:flex;flex-direction:column;gap:12px">
+      <button class="btn" style="margin-left:0" data-b="1">小熊拿起纸船一看，乐坏了。</button>
+      <button class="btn" style="margin-left:40px" data-b="2">松鼠一把抓住风筝的线一看，也乐坏了。</button>
+      <button class="btn" style="margin-left:80px" data-b="3">小熊很难过。</button>
+      <button class="btn" style="margin-left:120px" data-b="4">松鼠也很难过。</button>
+      <button class="btn" style="margin-left:160px" data-b="5">松鼠高兴得哭了。</button>
+    </div>
+    <p class="note" style="margin-top:18px">点一句提示，3D 山谷就演到故事的那一幕。讲的时候注意：<b>顺序对、情节全、有心情</b>。</p>
+  </div>
+</section>
+
+<!-- 17 故事大会 -->
+<section class="slide" id="s-forest" data-title="故事大会小组展示" data-m="5" data-view="overview" data-mood="day" data-mod="show">
+  <video class="bg" src="assets/forest.mp4" muted loop playsinline preload="auto" style="position:absolute;left:-200px;top:-200px;width:2000px;height:1300px;object-fit:cover"></video>
+  <div class="rv" style="position:absolute;left:0;right:0;top:120px;text-align:center"><h1 class="big" style="font-size:96px">故事大会</h1><div class="sub" style="display:inline-block;margin-top:18px;padding:10px 22px;border-radius:16px;background:#fffaf0dd;font:900 28px var(--round)">小组展示 · 讲述或表演</div></div>
+  <div class="paper no-tape rv" style="left:300px;right:300px;top:440px;padding:24px 32px" data-root="show">
+    <b style="font-size:20px">⭐ 评一评（点星星）</b>
+    <div class="rate" style="display:grid;grid-template-columns:1fr 1fr;gap:10px 30px;margin-top:10px;font-size:20px;font-weight:800">
+      <div>故事顺序正确 <span class="stars">☆☆☆</span></div><div>情节完整不缺 <span class="stars">☆☆☆</span></div>
+      <div>讲出人物心情 <span class="stars">☆☆☆</span></div><div>小组合作愉快 <span class="stars">☆☆☆</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 18 当堂训练 -->
+<section class="slide" data-title="当堂训练" data-m="6" data-view="both" data-side=".3" data-mood="happy" data-chars="happy">
+  <div class="paper left" style="width:700px;bottom:auto">
+    <div class="kicker">当堂训练</div>
+    <div class="card reveal" style="margin-top:18px"><div class="q" style="font-weight:900;font-size:22px">1. 说一说小熊和松鼠的友谊经历了哪三个阶段。</div>
+      <span class="ans" style="font-size:22px">成为好朋友 → 吵架 → 和好</span></div>
+    <div class="card reveal" style="margin-top:16px"><div class="q" style="font-weight:900;font-size:22px">2. 小熊和松鼠和好之后，心情是怎样的？</div>
+      <span class="ans" style="font-size:22px">非常高兴、非常感动——松鼠<b>高兴得哭了</b>。</span></div>
+  </div>
+</section>
+
+<!-- 19 板书 小结 -->
+<section class="slide" data-title="板书与小结" data-m="6" data-view="sky" data-mood="sunset" data-mod="board">
+  <div class="board rv z" style="position:absolute;left:250px;right:250px;top:110px" data-root="board">
+    <h3>22.纸船和风筝</h3>
+    <div class="row chalk"><span>好朋友</span><span>吵架</span><span>和好</span></div>
+    <div class="path chalk"><svg viewBox="0 0 1000 60" preserveAspectRatio="none"><path d="M60 30 Q250 -10 500 30 T940 30" stroke="#f7f3e8" stroke-width="4" fill="none" stroke-dasharray="10 10"/><path d="M930 20 L950 30 L930 40" stroke="#f7f3e8" stroke-width="4" fill="none"/></svg></div>
+    <div class="row m chalk"><span>乐坏了</span><span>难过</span><span>高兴地哭了</span></div>
+    <div class="final chalk">❤ 主动和好 ❤</div>
+  </div>
+  <div class="paper no-tape rv" style="left:250px;right:250px;top:590px;padding:22px 34px;background:#fff7ec">
+    <div style="display:flex;justify-content:space-between;align-items:center"><div class="kicker">课堂小结</div><button class="btn gold" data-act="chalk">✏️ 写板书</button></div>
+    <p class="kai" style="font-size:27px;margin-top:8px">朋友相处既有欢笑，也会出现小矛盾，<b>主动迈出一步</b>，很多不愉快就能够化解。</p>
+  </div>
+</section>
+
+<!-- 20 乐乐结尾视频 -->
+<section class="slide" data-title="乐乐想对你说" data-m="6" data-view="valley" data-side="-.4" data-mood="sunset">
+  <div class="kicker rv" style="position:absolute;left:80px;top:104px">AI乐乐 · 友谊小使者</div>
+  <div class="vid rv z" style="position:absolute;left:80px;top:150px;width:1060px;height:596px">
+    <video src="assets/lele-end.mp4" poster="assets/lele-end-poster.jpg" preload="metadata" playsinline></video>
+    <div class="play"><span>▶</span></div>
+  </div>
+  <div class="char wave bl" data-char="lele" style="right:110px;bottom:60px;width:220px;--from:300px" data-say="好朋友之间难免会*闹别扭*，听听我的悄悄话吧！🔊"></div>
+</section>
+
+<!-- 21 作业 + 终章 -->
+<section class="slide" data-title="作业：友谊小使者的任务" data-m="6" data-view="sky" data-mood="sunset" data-finale="1" data-wish="1" data-chars="happy">
+  <div class="rv" style="position:absolute;left:0;right:0;top:96px;text-align:center"><h1 class="big fx-split" style="font-size:80px">做个友谊小使者</h1></div>
+  <div class="paper no-tape" style="left:150px;right:150px;top:300px;padding:28px 34px;background:#fffaf0ee">
+    <div class="kicker">课后作业 · 二选一</div>
+    <div class="hw" style="margin-top:16px">
+      <div class="card"><b>1</b>小熊也想写一张卡片，挂在风筝上送给松鼠，你来帮他做一张漂亮的卡片，在上面<strong>替他写一写想说的话</strong>吧。</div>
+      <div class="card"><b>2</b>小朋友，你在生活中，可能也会和好朋友闹别扭，试着做一张贺卡，写下想对他说的<strong>心里话</strong>吧，明天悄悄送给他。</div>
+    </div>
+  </div>
+  <div class="char cheer" data-char="bear" style="left:60px;bottom:30px;width:170px" data-say="谢谢你们！"></div>
+  <div class="char cheer flip bl" data-char="squirrel" style="right:60px;bottom:30px;width:150px;--from:260px" data-say="我们和好啦！"></div>
+</section>
+
+<div id="chrome">
+  <div id="trail"></div>
+  <div id="nav">
+    <button data-act="snd" class="snd" title="声音">🔊</button>
+    <button data-act="menu" title="目录 (M)"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button data-act="prev" title="上一页 (←)"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <span class="cnt">1 / 1</span>
+    <button data-act="next" title="下一页 (→)"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+    <button data-act="fs" title="全屏"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+  </div>
+  <div id="hint">拖动空白处环顾山谷 · 点一点小房子</div>
+  <div id="progress"></div>
+  <div id="menu"><h3>📖 目录</h3><div class="grid"></div></div>
+  <div id="clouds"><i style="left:5%;top:20%;width:40%;height:40%"></i><i style="left:35%;top:40%;width:45%;height:45%"></i><i style="left:60%;top:10%;width:35%;height:40%"></i><i style="left:15%;top:55%;width:40%;height:35%"></i></div>
+</div>
+</div>
+
+<script src="js/three.min.js"></script>
+<script src="js/valley.js"></script>
+<script src="js/chars.js"></script>
+<script src="js/mods.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
