@@ -17,6 +17,15 @@
 已开启 GitHub Pages（main 分支根目录）：`https://zlj0110.github.io/3d-courseware/`。
 更新：在 课件\ 下运行 `python .tools/release.py`，再到 发布\完整版-GitHub 里 `git add -A && git commit -m 更新 && git push`。
 
+## Docker 镜像
+每次推送到 main，GitHub Actions 会自动构建镜像并发布到 GitHub 镜像仓库：
+
+```
+docker pull ghcr.io/zlj0110/3d-courseware:latest
+docker run -d -p 8080:80 ghcr.io/zlj0110/3d-courseware:latest
+```
+然后浏览器打开 `http://localhost:8080/`。
+
 ## 本地打开
 直接双击某个课件目录下的 `index.html`（用 Chrome 或 Edge）。
 
