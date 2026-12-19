@@ -14,8 +14,8 @@
 | 让教室成为微光汇聚的星河 | 班主任经验分享 · 夜色校园与星河 3D 互动课件（校园依据渭滨一校建筑平面图用 Blender 建模） | [`classroom-galaxy/`](classroom-galaxy/index.html) |
 
 ## 在线访问（GitHub Pages）
-仓库 → Settings → Pages → Source 选 `Deploy from a branch`，分支选 `main`、目录 `/ (root)`，保存后约 1 分钟即可通过
-`https://zlj0110.github.io/3d-courseware/` 访问课件首页。
+已开启 GitHub Pages（main 分支根目录）：`https://zlj0110.github.io/3d-courseware/`。
+更新：在 课件\ 下运行 `python .tools/release.py`，再到 发布\完整版-GitHub 里 `git add -A && git commit -m 更新 && git push`。
 
 ## 本地打开
 直接双击某个课件目录下的 `index.html`（用 Chrome 或 Edge）。
