@@ -1,0 +1,1 @@
+{"name":"sound-lab","private":true,"scripts":{"build":"node src/build.cjs"},"dependencies":{"@tabler/icons":"3.35.0","esbuild":"0.27.2","three":"0.182.0"}}

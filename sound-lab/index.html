@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#a2e3ff">
+<title>声音的产生与传播 · 声波实验室</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body class="home">
+<noscript>请在支持 JavaScript 和 WebGL 2 的 Chrome 或 Edge 浏览器中打开本课件。</noscript>
+<div class="shell">
+<header>
+ <button class="brand" data-go="0" aria-label="声波实验室，返回首页"><span class="wave"><i></i><i></i><i></i><i></i><i></i></span>声波实验室</button>
+ <div class="tools">
+  <button class="round" id="audio" data-do="mute" aria-label="静音" title="静音"></button>
+  <button class="round" id="full" data-do="full" aria-label="全屏" title="全屏"></button>
+  <button class="menu" data-do="menu"><i data-icon="list-details"></i>课程目录</button>
+ </div>
+</header>
+<main>
+ <div id="stage">
+   <canvas id="view" tabindex="0" aria-label="互动模型，拖动旋转，按回车操作"></canvas>
+   <div id="modelerror" hidden>此设备无法启用 3D。请使用开启硬件加速的 Chrome 或 Edge。仍可操作实验、听声音和完成练习。</div>
+   <div class="modeltools">
+    <span><i data-icon="hand-move"></i>拖动旋转</span>
+    <button data-do="in" title="放大模型" aria-label="放大模型"><i data-icon="zoom-in"></i></button>
+    <button data-do="out" title="缩小模型" aria-label="缩小模型"><i data-icon="zoom-out"></i></button>
+    <button data-do="center" title="恢复视角" aria-label="恢复视角"><i data-icon="rotate-3d"></i></button>
+   </div>
+ </div>
+ <section class="intro">
+   <div class="kicker"><i data-icon="book-2"></i> 初中物理 <span></span> 声现象</div>
+   <h1 aria-label="声音的产生与传播"><span id="first">声音的</span><span id="second">产生与传播</span></h1>
+   <p>声音从哪里来，又是怎样传到耳朵里的？</p>
+   <div class="actions">
+    <button data-go="1" class="start"><i data-icon="player-play"></i>开始探索</button>
+    <button class="listen" data-do="action" id="listen"><i data-icon="volume"></i>试听声音</button>
+   </div>
+ </section>
+ <section id="lesson" aria-live="off"></section>
+</main>
+<nav class="chapters" aria-label="章节导航" id="chapters"></nav>
+<footer id="pager"></footer>
+</div>
+<dialog id="dialog"><div id="paper"></div></dialog>
+<div id="toast" role="status" hidden></div>
+<script src="js/lab.js"></script>
+</body>
+</html>

@@ -13,6 +13,7 @@
 | 蓝染世界 | 八年级美术 · 靛蓝美术馆策展人计划 3D 互动课件 | [`indigo-gallery/`](indigo-gallery/index.html) |
 | Unit 8 More Than a Game | 八年级英语 · 校运会直播间 4×100 m 接力 3D 互动课件 | [`more-than-a-game/`](more-than-a-game/index.html) |
 | 让教室成为微光汇聚的星河 | 班主任经验分享 · 夜色校园与星河 3D 互动课件（校园依据渭滨一校建筑平面图用 Blender 建模） | [`classroom-galaxy/`](classroom-galaxy/index.html) |
+| 声音的产生与传播 | 初中物理 · 声波实验室 3D 互动课件 | [`sound-lab/`](sound-lab/index.html) |
 
 ## 在线访问（GitHub Pages）
 已开启 GitHub Pages（main 分支根目录）：`https://zlj0110.github.io/3d-courseware/`。
