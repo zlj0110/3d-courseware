@@ -16,7 +16,7 @@
 
   // 顶部：赛道式导览 + 接力棒
   const trail = document.getElementById('trail');
-  trail.innerHTML = `<div class="logo"><i></i>LIVE · MORE THAN A GAME</div><div class="track">${LEGS.map((l,i)=>`<span class="st" data-m="${i}"><i>${l[0]}</i>${l[1]}</span>`).join('')}<span class="baton"></span></div>`;
+  trail.innerHTML = `<button class="logo" aria-label="返回封面"><i></i>SPORTS <b>DAY</b></button><div class="track">${LEGS.map((l,i)=>`<button class="st" data-m="${i}"><i>${l[0]}</i>${l[1]}</button>`).join('')}<span class="baton"></span></div>`;
   const baton = trail.querySelector('.baton');
   trail.onclick = e=>{ const b = e.target.closest('.st'); if(!b) return; const i = slides.findIndex(s=>+s.dataset.m===+b.dataset.m); if(i>=0) go(i); };
   const menu = document.getElementById('menu');
@@ -37,14 +37,14 @@
     window.dispatchEvent(new CustomEvent('caption', {detail:{who, text, idx}})); }
 
   function activate(i){
-    const s = slides[i];
+    const s = slides[i];window.setCourseStage(i);MeetSpeech.stop();
     if(cur>=0) slides[cur].querySelectorAll('[data-root]').forEach(r=>r._leave && r._leave());
     slides.forEach((x,k)=>x.classList.toggle('on', k===i));
     document.querySelectorAll('video,audio').forEach(v=>{ if(!s.contains(v)){ v.pause(); v.closest('.vid')?.classList.remove('playing'); } });
     window.speechSynthesis && speechSynthesis.cancel();
     cap.classList.remove('on');
     const St = window.Stadium;
-    if(St && St.ready){ St.onCaption = caption; St.reset(); St.view(s.dataset.view || 'aerial'); }
+    if(St && St.race){ St.onCaption = caption; St.reset(); St.view(s.dataset.view || 'aerial');if(i===5)St.race.moment('pass');if(i===8)St.race.moment('side');if(i===10)St.race.moment('start'); }
     const m = s.dataset.m!=null ? +s.dataset.m : -1;
     trail.querySelectorAll('.st').forEach(x=>{ const k = +x.dataset.m; x.classList.toggle('on', k===m); x.classList.toggle('done', k<m); });
     placeBaton(m);
@@ -54,11 +54,11 @@
     if(mod){ mod.split(',').forEach(name=>{ const root = s.querySelector(`[data-root="${name}"]`) || s;
       if(!inited.has(i+name)){ inited.add(i+name); try{ Mods[name](root); root.addEventListener('ok', e=>cheer(e.detail)); }catch(e){ console.error(e); } }
       else if(root._enter) root._enter(); }); }
-    if(i===0) setTimeout(()=>showHint('拖动画面环顾体育场 · 滚轮推近拉远 · ←/→ 翻页 · M 打开节目单'), 2400);
+    document.querySelectorAll('#menu [data-i]').forEach((b,k)=>b.classList.toggle('current',k===i));
     cur = i;
   }
   async function go(i){
-    i = Math.max(0, Math.min(N-1, i)); if(i===cur || busy) return;
+    i = Math.max(0, Math.min(N-1, i)); if(i===cur || busy) return; if(document.body.classList.contains('cinema'))window.Stadium.full(false);
     const a = slides[cur], b = slides[i]; const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     if(cur>=0 && !reduce && a.dataset.m !== b.dataset.m){
       busy = true; wipe.querySelector('b').textContent = b.dataset.m!=null ? LEGS[+b.dataset.m].join(' · ').toUpperCase() : 'MORE THAN A GAME';
@@ -70,11 +70,20 @@
   act('prev').onclick = ()=>go(cur-1);
   act('next').onclick = ()=>go(cur+1);
   act('menu').onclick = ()=>menu.classList.toggle('open');
+  act('contents').onclick=act('menu').onclick;
+  document.getElementById('close-menu').onclick=()=>menu.classList.remove('open');
+  document.querySelector('#trail .logo').onclick=()=>go(0);
   act('fs').onclick = ()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
-  act('snd').onclick = ()=>{ window.soundOn = !window.soundOn; act('snd').style.opacity = window.soundOn ? 1 : .4; if(!window.soundOn) window.speechSynthesis && speechSynthesis.cancel(); };
+  act('snd').onclick = ()=>{ window.soundOn = !window.soundOn; courseSound(window.soundOn); if(!window.soundOn) window.speechSynthesis && speechSynthesis.cancel(); };
   document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click', ()=>go(+b.dataset.goto)));
   addEventListener('keydown', e=>{
     if(/INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type!=='checkbox') return;
+    if(menu.classList.contains('open')){
+      if(e.key==='Escape'||e.key.toLowerCase()==='m'){e.preventDefault();menu.classList.remove('open')}
+      return
+    }
+    if(e.key===' '&&document.activeElement?.tagName==='BUTTON'&&document.activeElement.matches(':focus-visible'))return;
+    if(cur===2||e.target?.tagName==='VIDEO'||e.target?.tagName==='AUDIO')return;
     const pkLive = slides[cur]?.querySelector('[data-root="pk"]') && /^[asdfjkl;]$/i.test(e.key); if(pkLive) return;
     if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); go(cur+1); }
     if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); go(cur-1); }
@@ -85,11 +94,11 @@
   document.addEventListener('click', e=>{ const b = e.target.closest('.blank'); if(b){ if(!b.classList.contains('show')) window.say && say(b.textContent); b.classList.add('show'); } const r = e.target.closest('.reveal'); if(r) r.classList.add('open'); });
   // 图片放大
   const zoom = document.getElementById('zoom'); zoom.onclick = ()=>zoom.style.display = 'none';
-  document.querySelectorAll('.ph,.cover-photo,.mixed-ph').forEach(img=>{ img.style.cursor = 'zoom-in'; img.addEventListener('click', ()=>{ zoom.querySelector('img').src = img.src; zoom.style.display = 'flex'; }); });
+  document.querySelectorAll('.ph,.cover-photo,.mixed-ph').forEach(img=>{ img.style.cursor = 'zoom-in'; img.addEventListener('click', ()=>{ window.showOriginalFor(img); }); });
   // 视频：播放时一定有声音（除非老师主动点了“静音配音”）
   document.querySelectorAll('.vid').forEach(v=>{ const video = v.querySelector('video');
-    v.querySelector('.play').onclick = ()=>{ document.querySelectorAll('audio').forEach(a=>a.pause()); window.speechSynthesis && speechSynthesis.cancel(); if(video.dataset.dub!=='1'){ video.muted = false; video.volume = 1; } video.controls = true; video.play(); v.classList.add('playing'); };
-    video.addEventListener('play', ()=>{ if(video.dataset.dub!=='1'){ video.muted = false; video.volume = Math.max(video.volume, .8); } video.controls = true; v.classList.add('playing'); window.Stadium?.race?.pause(); });
+    v.querySelector('.play').onclick = ()=>{ document.querySelectorAll('audio').forEach(a=>a.pause()); MeetSpeech.stop(); window.speechSynthesis && speechSynthesis.cancel(); if(video.dataset.dub!=='1'){ video.muted = false; video.volume = 1; } video.controls = true; video.play().catch(()=>{v.classList.remove("playing");showHint("请再点播放按钮，或检查系统是否支持 MP4。")}); v.classList.add('playing'); };
+    video.addEventListener('play', ()=>{ if(video.dataset.dub!=='1'){ video.muted = false; video.volume = Math.max(video.volume, .8); } video.controls = true; v.classList.add('playing'); window.Stadium?.race?.pause(); MeetSpeech.stop(); });
     video.addEventListener('ended', ()=>{ v.classList.remove('playing'); video.controls = false; }); });
 
   function confetti(n=70){ const cols = ['#ff3b30','#ffc83d','#58a8ff','#2fd27a','#ffffff','#ff8a3d'];
