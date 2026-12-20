@@ -2,99 +2,47 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>渭滨一校 · 示范课堂数字孪生平台</title>
-<link rel="stylesheet" href="css/twin.css">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>宝鸡市渭滨第一学校 · 数字孪生校园</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="css/twin.css?v=wb26c">
 </head>
 <body>
-<canvas id="gl"></canvas>
+<canvas id="gl" aria-label="三维校园场景"></canvas>
 <div id="labels"></div>
-
-<div id="ui">
-  <header id="hd">
-    <div class="hd-l"><span id="clock">--:--:--</span><span id="date"></span></div>
-    <h1><b>渭滨一校 · 示范课堂数字孪生平台</b><small>WEIBIN NO.1 SCHOOL · DIGITAL TWIN CLASSROOM</small></h1>
-    <div class="hd-r">
-      <button data-mode title="切换全息 / 写实">全息</button>
-      <button data-full title="全屏">全屏</button>
-    </div>
-  </header>
-
-  <aside class="col left">
-    <section class="pn">
-      <h3>校园概况</h3>
-      <div class="kpis" id="kpis"></div>
-    </section>
-    <section class="pn grow">
-      <h3>示范课堂 <em>点击进入</em></h3>
-      <ul id="clist"></ul>
-    </section>
-    <section class="pn">
-      <h3>学科分布</h3>
-      <canvas id="ring" width="420" height="170"></canvas>
-    </section>
-  </aside>
-
-  <aside class="col right">
-    <section class="pn" id="pn-nav">
-      <h3 id="nav-h">楼宇导航</h3>
-      <div id="nav"></div>
-    </section>
-    <section class="pn" id="pn-room" hidden>
-      <h3>当前课堂</h3>
-      <div id="room-info"></div>
-      <div class="room-stat">
-        <div><b id="st-total">0</b><span>应到</span></div>
-        <div><b id="st-here">0</b><span>实到</span></div>
-        <div><b id="st-hand">0</b><span>举手</span></div>
-        <div><b id="st-call">0</b><span>点名</span></div>
-      </div>
-      <div class="room-btns">
-        <button data-act="call">随机点名</button>
-        <button data-act="ask">提问举手</button>
-        <button data-act="talk">小组讨论</button>
-        <button data-act="write">安静书写</button>
-        <button data-act="names">姓名牌</button>
-        <button data-act="video" hidden>实景课堂</button>
-      </div>
-      <button class="go-cw" data-act="cw">▶ 进入课件（全屏上课）</button>
-      <div id="picked"></div>
-    </section>
-    <section class="pn grow" id="pn-feed">
-      <h3>课堂动态 <em>虚拟学生模拟</em></h3>
-      <ul id="feed"></ul>
-    </section>
-    <section class="pn">
-      <h3>互动热度</h3>
-      <canvas id="spark" width="420" height="120"></canvas>
-    </section>
-  </aside>
-
-  <footer id="ft">
-    <div id="crumb"></div>
-    <div class="ft-btns">
-      <button data-back>返回上级</button>
-      <button data-home>校园全景</button>
-      <button data-tour>自动巡游</button>
-    </div>
-  </footer>
+<header>
+<div class="brand"><svg viewBox="0 0 44 44" aria-hidden="true"><path fill="#0d514a" d="M2 10 20 17v23L2 32z"/><path fill="#12947d" d="M23 17 42 10v22L23 40z"/><path fill="#e18c41" d="M22 3 36 9 22 14 8 9z"/><path fill="#fff" d="M10 19l3.7 1.5v9L10 28zm20 1.5 4-1.5v9l-4 1.5z"/></svg><div><strong>宝鸡市渭滨第一学校</strong><small>数字孪生校园 <i></i> WEIBIN NO.1 SCHOOL</small></div></div>
+<nav id="nav"><button data-home class="on">校园全景</button><button data-b="north">中学部</button><button data-b="south">小学部</button></nav>
+<div class="tools"><time id="clock"></time><button data-mode title="切换日景与暮色" aria-label="切换日景与暮色"><i data-icon="sun"></i></button><button data-full title="全屏显示" aria-label="切换全屏"><i data-icon="full"></i></button></div>
+</header>
+<aside id="catalog" class="card">
+<div class="head"><h2>示范课堂</h2><b id="count">07</b><button data-hide aria-label="收起课程"><i data-icon="left"></i></button></div>
+<ul id="clist"></ul>
+</aside>
+<button data-show class="card"><i data-icon="book"></i> 示范课堂</button>
+<div id="crumb" class="card"><button data-back><i data-icon="left"></i><span>返回上级</span></button><strong></strong></div>
+<div id="floorNav" class="card" hidden></div>
+<section class="card" id="pn-room" hidden>
+<div class="head"><h2 id="room-name"></h2><button data-collapse aria-label="收起互动面板"><i data-icon="right"></i></button></div>
+<div id="room-info"></div>
+<div class="room-stat"><div><b id="st-total"></b>在场</div><div><b id="st-hand"></b>举手</div><div><b id="st-call"></b>发言</div></div>
+<div class="room-btns">
+<button data-act="ask">提问举手</button><button data-act="call">随机点名</button>
+<button data-act="talk">同桌讨论</button><button data-act="write">随堂书写</button>
+<button data-act="names">显示姓名</button><button data-act="listen">请坐听讲</button>
+<button data-act="video" hidden>实景课堂</button>
 </div>
-
+<div id="picked" role="status"></div>
+<button class="go-cw" data-act="cw"><i data-icon="play"></i>进入互动课件</button>
+</section>
+<button data-expand class="card">课堂互动</button>
 <div id="tip"></div>
-<div id="flash"></div>
-
-<div id="cw" hidden>
-  <iframe allow="autoplay; fullscreen" title="课件"></iframe>
-  <div class="cw-bar"><button data-cwclose>← 返回教室</button><span id="cw-title"></span></div>
-</div>
-<div id="vid" hidden>
-  <video controls playsinline></video>
-  <button data-vidclose>× 关闭</button>
-</div>
-
-<div id="loader"><div class="ld-ring"></div><p>正在加载校园模型…</p></div>
-
-<script src="js/three.min.js"></script>
-<script src="js/twin.js"></script>
-</body>
-</html>
+<div id="help"></div>
+<div id="dock"></div>
+<div id="maptools"><button id="compass" title="朝北" aria-label="朝北"><span>N</span><i></i></button><div class="card"><button data-zoom="in" aria-label="放大">＋</button><button data-zoom="out" aria-label="缩小">−</button></div></div>
+<div id="note">校园估绘模型　·　示范教学模拟</div>
+<div id="cw" hidden><iframe allow="autoplay; fullscreen" title="课件"></iframe><button data-cwclose>‹　返回教室</button></div>
+<div id="vid" hidden><video controls playsinline></video><button data-vidclose>关闭</button></div>
+<div id="loader"><div><div class="ld"></div><b>宝鸡市渭滨第一学校</b><p>正在装配三维校园…</p></div></div>
+<script src="js/three.min.js"></script><script src="js/twin.js?v=wb26c"></script>
+</body></html>
