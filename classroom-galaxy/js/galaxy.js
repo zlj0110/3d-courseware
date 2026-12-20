@@ -1,6 +1,6 @@
 /* =========================================================
    让教室成为微光汇聚的星河 · 3D 引擎
-   - 校园模型：Blender 依据渭滨一校公开平面/剖面图建模 → assets/campus.glb
+   - 校园模型：Blender 依据渭滨一校公开平面/剖面图建模 → campus.glb
    - 全部材质为手写 GLSL：窗户室内映射、雷步进星云、GPU 粒子星系、SDF 地面、自研 Bloom
    ========================================================= */
 (function(){
@@ -369,9 +369,39 @@
   }
 
   // ------------------------------------------------------------ GLB 读取（自写解析器，无需额外库）
+  // Browsers isolate file URLs. Classic scripts load local bytes without file fetch or WebGL image uploads from opaque origins.
+  let localTextures=null;
+  function textureURL(url){
+    return localTextures?.[url.slice(url.lastIndexOf('/')+1)] || url;
+  }
+  async function modelBytes(url){
+    if(url.startsWith('data:')){
+      const bytes=atob(url.slice(url.indexOf(',')+1));
+      return Uint8Array.from(bytes,c=>c.charCodeAt(0)).buffer;
+    }
+    if(location.protocol!=='file:'){
+      const response=await fetch(url);
+      if(!response.ok)throw new Error('Model HTTP '+response.status);
+      return response.arrayBuffer();
+    }
+    await new Promise((resolve,reject)=>{
+      const tag=document.createElement('script');
+      tag.src='js/campus-local.js';
+      tag.onload=()=>{tag.remove();resolve()};
+      tag.onerror=()=>{tag.remove();reject(new Error('Local model bundle not found'))};
+      document.head.appendChild(tag);
+    });
+    const data=window.CampusLocal;
+    delete window.CampusLocal;
+    localTextures=data.images;
+    const bytes=Uint8Array.from(atob(data.glb),c=>c.charCodeAt(0));
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+    return new Response(stream).arrayBuffer();
+  }
   async function loadGLB(url){
-    const buf = await (await fetch(url)).arrayBuffer();
+    const buf = await modelBytes(url);
     const dv = new DataView(buf); let off = 12, json, bin;
+    if(dv.getUint32(0,true)!==0x46546c67||dv.getUint32(8,true)!==buf.byteLength)throw new Error('Invalid campus model');
     while(off < buf.byteLength){ const len = dv.getUint32(off, true), type = dv.getUint32(off+4, true);
       if(type === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, off+8, len))); else bin = buf.slice(off+8, off+8+len);
       off += 8 + len; }
@@ -634,7 +664,7 @@
     photoGroup.clear(); photoList.length = 0;
     const loader = new T.TextureLoader();
     urls.forEach((u,i)=>{
-      const tex = loader.load(u, t=>{ const img = t.image; mesh.scale.set(img.width/img.height*1.0, 1, 1); });
+      const tex = loader.load(textureURL(u), t=>{ const img = t.image; mesh.scale.set(s*img.width/img.height, s, 1); });
       tex.minFilter = T.LinearFilter;
       const mat = new T.ShaderMaterial({uniforms:Object.assign({uTex:{value:tex}, uHover:{value:0}, uK:{value:i/urls.length}}, U), transparent:true, depthWrite:false, vertexShader:`
         varying vec2 vUv; void main(){ vUv = uv; vec4 mv = modelViewMatrix*vec4(0.,0.,0.,1.);
@@ -657,9 +687,7 @@
       mesh.position.copy(p); mesh.userData = {url:u, base:p.clone(), k};
       const s = 16 + Math.random()*6; mesh.userData.size = s; mesh.scale.set(s*1.3, s, 1);
       photoGroup.add(mesh); photoList.push(mesh);
-      tex.onUpdate = null;
-      mesh.onBeforeRender = ()=>{};
-      setTimeout(()=>{ const img = tex.image; if(img && img.width){ mesh.scale.set(s*img.width/img.height, s, 1); } }, 1500);
+
     });
   };
 
@@ -696,12 +724,14 @@
   let tw = null, world = 'campus';
   const orbit = {yaw:0, pitch:0, zoom:1, ty:0, tp:0, tz:1};
   function resolve(v){ const off = v.w==='room' ? CR : v.w==='cave' ? CV : new T.Vector3(); return {p:new T.Vector3(...v.p).add(off), l:new T.Vector3(...v.l).add(off), w:v.w||'campus'}; }
+  let pendingView;
   G.view = function(name, dur){
     const v = VIEWS[name]; if(!v) return; const r = resolve(v);
+    clearTimeout(pendingView);
     orbit.ty = orbit.tp = 0; orbit.tz = 1; cave.userData.climb = name==='cave' ? 0 : null;
     if(r.w !== world || dur===0){
       // 换"世界"：一道金色闪光中穿越
-      if(dur!==0){ flash(); setTimeout(()=>{ world = r.w; camF.p.copy(r.p); camF.l.copy(r.l); tw = null; }, 260); }
+      if(dur!==0){ flash(); pendingView=setTimeout(()=>{ world = r.w; camF.p.copy(r.p); camF.l.copy(r.l); tw = null; }, 260); }
       else { world = r.w; camF.p.copy(r.p); camF.l.copy(r.l); tw = null; }
       return;
     }
@@ -716,13 +746,25 @@
   G.set = function(key, val, dur){ const u = U['u'+key[0].toUpperCase()+key.slice(1)]; if(!u) return; for(let i=anims.length-1;i>=0;i--) if(anims[i].u===u) anims.splice(i,1); anim(u, u.value, val, dur==null ? 1800 : dur); };
   G.get = key=>U['u'+key[0].toUpperCase()+key.slice(1)].value;
   G.flash = flash; G.cam = cam; G.camF = camF;
+  let screenRequest=0;
+  const screenCache=new Map();
   G.room = {
     tidy(kind, on){ roomTarget[kind] = on ? 1 : 0; if(kind==='paper') PAPERS.forEach((p,i)=>setTimeout(()=>p.tg = on ? 1 : 0, on ? i*70 : 0)); },
     pick(i){ PAPERS[i].tg = 1; },
     papers: PAPERS,
     reset(tidy){ for(const k in roomTarget){ roomTarget[k] = roomState[k] = tidy ? 1 : 0; } PAPERS.forEach(p=>p.t = p.tg = tidy ? 1 : 0); updateRoom(true); },
     set(st){ for(const k in st){ roomTarget[k] = roomState[k] = st[k]; } if('paper' in st) PAPERS.forEach(p=>p.t = p.tg = st.paper); updateRoom(true); },
-    screen(url){ if(!screenMat) return; if(!url){ screenMat.uniforms.uHasTex.value = 0; return; } new T.TextureLoader().load(url, t=>{ t.minFilter = T.LinearFilter; screenMat.uniforms.uTex.value = t; screenMat.uniforms.uHasTex.value = 1; }); },
+    screen(url){
+      if(!screenMat) return;
+      const request=++screenRequest;
+      if(!url){screenMat.uniforms.uHasTex.value=0;return}
+      const apply=t=>{
+        if(request!==screenRequest)return;
+        screenMat.uniforms.uTex.value=t;screenMat.uniforms.uHasTex.value=1;
+      };
+      if(screenCache.has(url)){apply(screenCache.get(url));return}
+      new T.TextureLoader().load(textureURL(url),t=>{t.minFilter=T.LinearFilter;screenCache.set(url,t);apply(t)});
+    },
     state: roomState
   };
   // 后墙标语（画布贴图，挂在黑板报上）
@@ -810,7 +852,15 @@
   G.view('cover', 0);
   requestAnimationFrame(frame);
   loadGLB('assets/campus.glb').then(M=>{
+    if(!M.Campus?.length||!M.Windows?.length||!M.Room?.length||!M.Cave?.length)throw new Error('Incomplete campus model');
     buildCampus(M); buildRoom(M); buildCave(M);
+    G.componentCount={campus:campusGroup.children.length,room:room.children.length,cave:cave.children.length};
     G.ready = true; window.dispatchEvent(new Event('galaxyready'));
-  }).catch(e=>{ console.error('GLB', e); G.ready = true; window.dispatchEvent(new Event('galaxyready')); });
+  }).catch(e=>{
+    console.error('GLB',e);
+    const loader=document.getElementById('loader');
+    loader.querySelector('.ring').hidden=true;
+    loader.querySelector('b').textContent='校园模型未能加载';
+    loader.querySelector('span').textContent=location.protocol==='file:'?'请确认课件文件夹完整，或用新版 Chrome、Edge 打开离线单文件。':'请检查网络连接后刷新页面。';
+  });
 })();

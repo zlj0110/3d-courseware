@@ -2,6 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
+<link rel="icon" href="data:,">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>蓝染世界 · 靛蓝美术馆策展人计划 3D 互动课件</title>
 <link rel="stylesheet" href="css/style.css">
@@ -295,6 +296,13 @@
 <div id="menu"><div class="grid"></div></div>
 
 <script src="js/three.min.js"></script>
+<script>
+// 双击文件夹中的网页时，用同一批原图的内嵌副本提供 WebGL 贴图。
+// 离线单文件已有 ASSETS，在线网页直接使用原图，均不额外加载此包。
+if (location.protocol === 'file:' && !window.ASSETS) {
+  document.write("<script src='js/local-images.js'><\/script>");
+}
+</script>
 <script src="js/gallery.js"></script>
 <script src="js/mods.js"></script>
 <script src="js/app.js"></script>

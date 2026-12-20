@@ -125,12 +125,12 @@ window.Mods = (function(){
 
   // 08 白板屏保
   M.screen = root=>{
-    const seen = new Set(); const IMG = {birthday:'assets/birthday.jpg', teachers:'assets/teachersday.jpg'};
+    let screenTimer; const seen = new Set(); const IMG = {birthday:'assets/birthday.jpg', teachers:'assets/teachersday.jpg'};
     function show(k){ $$(root, '[data-sc]').forEach(x=>x.classList.toggle('on', x.dataset.sc===k)); $$(root, '[data-b]').forEach(x=>x.hidden = x.dataset.b!==k);
-      G().set('sun', k==='birthday' ? .45 : .9, 1600); G().room.screen(null); setTimeout(()=>{ G().room.screen(IMG[k]); G().flash(); chime(k==='birthday' ? 784 : 988, 1.4); }, 700);
+      G().set('sun', k==='birthday' ? .45 : .9, 1600); G().room.screen(null); clearTimeout(screenTimer); screenTimer=setTimeout(()=>{ G().room.screen(IMG[k]); G().flash(); chime(k==='birthday' ? 784 : 988, 1.4); }, 700);
       seen.add(k); if(seen.size===2) setTimeout(()=>ok(root, '美好关系的建立，是教育发生的前提'), 1600); }
     root._enter = ()=>{ scene({sun:.45}); G().room.set({desks:1, chairs:1, books:1, paper:1, tools:1}); show($(root, '[data-sc].on').dataset.sc); };
-    root._leave = ()=>G().room.screen(null);
+    root._leave = ()=>{clearTimeout(screenTimer);G().room.screen(null)};
     $$(root, '[data-sc]').forEach(b=>b.onclick = ()=>show(b.dataset.sc));
   };
 
