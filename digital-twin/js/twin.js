@@ -604,10 +604,9 @@ const paths={
 };
 function ico(k){return '<i data-icon="'+k+'"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+paths[k]+'"/></svg></i>'}
 $$('i[data-icon]').forEach(i=>i.outerHTML=ico(i.dataset.icon));
-const subjectStyle={paper:['book','#e37a39','#fff0e1'],area:['square','#266ab2','#e6f0fe'],tri:['tri','#256aad','#e6f0fe'],eng:['eng','#348057','#e3f5e9'],art:['art','#7653b2','#eeeafe'],sound:['sound','#147f90','#dff5f5'],star:['star','#c17a0d','#fff3d5']};
+function courseCover(c){return 'assets/covers/'+c.slug+'.webp'}
 $('#clist').innerHTML=COURSES.map(c=>{
-  const [k,color,bg]=subjectStyle[c.id];
-  return '<li data-id="'+c.id+'"><button title="'+c.title+' · '+c.teacher+'" style="--ink:'+color+';--wash:'+bg+'">'+ico(k)+'<div><strong>'+(c.id==='eng'?'More Than a Game':c.id==='star'?'微光星河':c.title)+'</strong><small>'+c.subject+'　·　'+c.cls+'</small></div></button></li>'
+  return '<li data-id="'+c.id+'"><button title="'+c.title+' · '+c.teacher+'"><img class="course-cover" src="'+courseCover(c)+'" width="84" height="48" alt=""><div><strong>'+(c.id==='eng'?'More Than a Game':c.id==='star'?'微光星河':c.title)+'</strong><small>'+c.subject+'　·　'+c.cls+'</small></div></button></li>'
 }).join('');
 $('#count').textContent=String(COURSES.length).padStart(2,'0');
 let pins=[],dirty=true,activeView='overview',tour=null,tourStep=0;
@@ -773,7 +772,9 @@ function resize(){
  cam.updateProjectionMatrix();dirty=true
 }
 window.addEventListener('resize',resize);
-function clock(){$('#clock').textContent=new Date().toLocaleTimeString('zh-CN',{hour12:false})}clock();setInterval(clock,1000);
+const beijingClock=new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'});
+function clock(){$('#clock').textContent=beijingClock.format(new Date())}
+clock();setInterval(clock,1000);
 let last=performance.now(),prevShadow=0;
 function loop(now){
  requestAnimationFrame(loop);
