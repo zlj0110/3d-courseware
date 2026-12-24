@@ -15,12 +15,6 @@
 .example-photo{display:block;position:absolute;overflow:hidden;border:1px solid #e4d3ad85;border-radius:18px;background:#0e1534;cursor:zoom-in;box-shadow:0 12px 34px #03061c66}
 .example-photo img{width:100%;height:auto;display:block}
 .example-photo:hover,.example-photo:focus-visible{border-color:#ffdc8f}
-.corner-photo{top:96px;right:120px;width:584px}
-[data-root="core"] .panel{width:770px;top:112px;max-height:418px;padding:25px 32px}
-.values{display:flex;margin-top:24px;gap:12px}
-.values button{flex:1;display:flex;justify-content:center;align-items:baseline;gap:.2em;border-radius:10px;padding:.55em .12em;background:#ffffff0d;border:1px solid #d0d8ff42;font-size:min(1.36rem,30px);color:#ecf1ff}
-.values button b{font-size:1.14em;font-family:var(--serif)}
-.values button:is(:hover,[aria-pressed=true]){background:#ffd58a21;border-color:#ffd58ac9}
 [data-root="sizi"] .desks-photo{width:410px;top:98px;right:60px}
 [data-root="sizi"] .quote-float{top:412px;right:60px;width:max-content;max-width:540px;padding:12px 18px;border-radius:12px;font-size:min(1.52rem,30px);background:#080e2bbf;text-align:left;line-height:1.5}
 @media(max-aspect-ratio:6/5){
@@ -28,10 +22,6 @@
   #chain.chapter .logo{font-size:clamp(12px,4vw,20px);letter-spacing:0;gap:7px}
   #chain.chapter .logo i{width:3px}
   .cover .who{font-size:min(1.37rem,6.2vw);letter-spacing:3px}
-  .slide.on [data-root="core"] .values{gap:6px;margin-top:10px}
-  .values button{font-size:min(1rem,3.63vw);gap:.1em;padding:.5em 0}
-  .slide.on [data-root="core"] .corner-photo{width:fit-content!important;align-self:center;overflow:hidden!important;border-radius:12px}
-  .corner-photo img{width:auto;max-width:100%;height:auto;max-height:29vh}
   [data-root="sizi"] .desks-photo{left:var(--gutter);top:calc(var(--top) + 8px);width:44%;right:auto;border-radius:10px}
   [data-root="sizi"] .quote-float{left:49%;top:calc(var(--top) + 8px);right:var(--gutter);width:auto;padding:9px 10px;font-size:min(1.15rem,4vw,2.3vh)}
   .slide.on [data-root="sizi"] .panel{max-height:calc(100% - var(--top) - var(--bottom) - min(34vw,33vh) - 24px)}
@@ -45,10 +35,10 @@
   [data-root="morning"] .morning-photo{top:calc(var(--top) + 6px);right:var(--gutter);width:min(70vw,37vh);border-radius:12px}
   .slide.on [data-root="morning"]:not([data-active]) .panel{max-height:min(61%,calc(100% - var(--top) - var(--bottom) - min(53vw,28vh) - 16px))}
 }
-/* 封面与尾声使用校园导览的校标。 */
+/* 封面与尾声的矢量校标放在左上角。 */
 #chain:not(.chapter) .logo{display:none}
 #chain .school-logo{display:none;width:282px;height:auto;filter:drop-shadow(0 2px 4px #05041bcc)}
-#chain:has(~ .slide.on:is([data-view="cover"],[data-view="final"])) .school-logo{display:block;margin-left:auto}
+#chain:has(~ .slide.on:is([data-view="cover"],[data-view="final"])) .school-logo{display:block;margin-right:auto}
 @media(max-aspect-ratio:6/5){
   #chain .school-logo{width:min(49vw,205px)}
 }

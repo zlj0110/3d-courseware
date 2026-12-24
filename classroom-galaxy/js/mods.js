@@ -30,17 +30,15 @@ window.Mods = (function(){
     });
   };
 
-  // 03 三个“每一个”
+  // 03 三颗星
   M.core = root=>{
-    const tags = $$(root, '.values button'), lit = new Set();
-    root._enter = ()=>scene({});
-    tags.forEach((t,i)=>t.onclick = ()=>{
-      if(lit.has(i)) return;
-      lit.add(i);
-      t.setAttribute('aria-pressed','true');
-      chime([660, 784, 988][i], 1.6);
-      if(lit.size===3) ok(root, '看见每一个，善待每一个，成就每一个');
-    });
+    const tags = $$(root, '.star-tag'), lit = new Set();
+    tags.forEach(t=>t.setAttribute('aria-pressed','false'));
+    root._enter = ()=>{ scene({stars:1.25 + lit.size*.25}); G().mouseStars(true); };
+    root._leave = ()=>G().mouseStars(false);
+    tags.forEach((t,i)=>t.onclick = ()=>{ if(lit.has(i)) return; lit.add(i); t.classList.add('lit'); t.setAttribute('aria-pressed','true'); chime([660, 784, 988][i], 1.6);
+      G().set('stars', 1.25 + lit.size*.25, 1200);
+      if(lit.size===3) ok(root, '看见每一个，善待每一个，成就每一个'); });
   };
 
   // 04 晨间三看

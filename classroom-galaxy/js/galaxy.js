@@ -1016,7 +1016,7 @@
   function frame(now){
     requestAnimationFrame(frame);
     if(currentView==='hall') return;
-    sky.visible=world==='campus' && ['cover','photos','final'].includes(currentView);
+    sky.visible=world==='campus' && ['cover','sky','photos','final'].includes(currentView);
     galaxy.pts.visible=sky.visible;
     stillSky.visible=!sky.visible;
     if(sky.visible) skyClock.value=now*.001;
