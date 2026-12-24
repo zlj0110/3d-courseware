@@ -6,7 +6,7 @@
 
 | 课件 | 说明 | 目录 |
 |---|---|---|
-| **示范课堂数字孪生平台** | 3D 校园 → 楼层 → 教室（虚拟学生）→ 课件全屏 | [`digital-twin/`](digital-twin/index.html) |
+| **数字孪生校园 · 社团展示导览** | 3D 全景、五层教室分布、社团查询与正门步行路线 | [`digital-twin/`](digital-twin/index.html) |
 | 三角形内角和定理 | 八年级数学 · 定理大厦 3D 互动课件 | [`triangle-angle-sum/`](triangle-angle-sum/index.html) |
 | 组合图形的面积 | 五年级数学 · 校园改造指挥部 3D 互动课件 | [`composite-area/`](composite-area/index.html) |
 | 纸船和风筝 | 二年级语文 · 山谷溪流友谊之旅 3D 互动课件 | [`paper-boat-kite/`](paper-boat-kite/index.html) |
