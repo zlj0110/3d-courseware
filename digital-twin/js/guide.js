@@ -962,7 +962,7 @@ async function init(){
  $('[data-view=cut]').hidden=true;
  if(!window.THREE)await new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  const limit=setTimeout(()=>reject(Error('3D 引擎加载超时')),30000);
+  const limit=setTimeout(()=>reject(Error('3D 引擎加载超时')),60000);
   script.src=asset('js/three.min.js');script.onload=()=>{clearTimeout(limit);resolve()};script.onerror=e=>{clearTimeout(limit);reject(e)};
   document.head.appendChild(script)
  });
@@ -976,42 +976,98 @@ const scene=new T.Scene();scene.background=new T.Color(0xbdd9ec);scene.fog=new T
 const cam=new T.PerspectiveCamera(42,1,.4,2100);
 
 // Load the full original campus.glb. The .gz copy has identical geometry and materials.
-async function fetchModel(path,withProgress=false){
+// Slow GitHub Pages connections can stall mid-transfer. Retry only the affected
+// byte ranges and assemble the unmodified gzip stream before creating the scene.
+async function downloadRanges(path){
+ const url=asset('assets/'+path);
+ const step=256*1024;
+ let total=0,received=0,cursor=step,output;
+ const controller=new AbortController();
+ async function read(start){
+  const end=total?Math.min(start+step,total)-1:step-1;
+  for(let retry=0;;retry++){
+   const request=new AbortController();
+   const cancel=()=>request.abort();
+   const timer=setTimeout(cancel,45000);
+   controller.signal.addEventListener('abort',cancel);
+   try{
+    const r=await fetch(url+'?part='+(start/step)+'&v='+retry,{
+     signal:request.signal,headers:{Range:'bytes='+start+'-'+end}
+    });
+    if(start===0&&r.status===200)return await r.arrayBuffer();
+    const match=/^bytes (\d+)-(\d+)\/(\d+)$/.exec(r.headers.get('Content-Range')||'');
+    if(r.status!==206||!match||+match[1]!==start||+match[2]!==end||
+       (total&&total!==+match[3])||+match[3]>64*1024*1024)throw Error('Unexpected model range');
+    const data=new Uint8Array(await r.arrayBuffer());
+    if(data.length!==end-start+1)throw Error('Incomplete model range');
+    if(!output){
+     total=+match[3];
+     output=new Uint8Array(total);
+     progress.max=total
+    }
+    output.set(data,start);
+    progress.value=received+=data.length;
+    $('#loadTitle').textContent='正在加载 3D 校园 '+Math.floor(received/total*100)+'%';
+    return null
+   }catch(error){
+    if(controller.signal.aborted||retry>=2)throw error
+   }finally{
+    clearTimeout(timer);
+    controller.signal.removeEventListener('abort',cancel)
+   }
+  }
+ }
+ try{
+  const entire=await read(0);
+  if(entire)return entire;
+  async function next(){
+   while(cursor<total&&!controller.signal.aborted){
+    const start=cursor;cursor+=step;
+    await read(start)
+   }
+  }
+  await Promise.all(Array.from({length:5},next));
+  if(received!==total)throw Error('Incomplete campus file');
+  return output.buffer
+ }finally{controller.abort()}
+}
+async function downloadModel(path){
  const abort=new AbortController();
- let timeout;
- function arm(){clearTimeout(timeout);timeout=setTimeout(()=>abort.abort(),18000)}
+ let timer;
+ function arm(){clearTimeout(timer);timer=setTimeout(()=>abort.abort(),45000)}
  arm();
  try{
-  const res=await fetch(asset('assets/'+path),{signal:abort.signal,priority:withProgress?'high':'low'});
+  const res=await fetch(asset('assets/'+path),{signal:abort.signal,priority:'high'});
   if(!res.ok)throw Error('Model HTTP '+res.status);
   const size=Number(res.headers.get('Content-Length'));
-  let bytes;
-  if(withProgress&&res.body&&size>0&&!res.headers.get('Content-Encoding')){
-   const reader=res.body.getReader(),chunks=[];
-   let received=0;
-   progress.max=size;
-   progress.value=0;
-   for(;;){
-    const {done,value}=await reader.read();
-    if(done)break;
-    arm();chunks.push(value);received+=value.byteLength;
-    progress.value=received;
-    $('#loadTitle').textContent='正在加载 3D 校园 '+Math.floor(Math.min(1,received/size)*100)+'%';
-   }
-   bytes=await new Blob(chunks).arrayBuffer()
-  }else bytes=await res.arrayBuffer();
-  if(withProgress)$('#loadTitle').textContent='正在绘制 3D 校园';
-  const magic=new Uint8Array(bytes);
-  if(magic[0]===31&&magic[1]===139){
-   bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  if(!res.body||!size||res.headers.get('Content-Encoding'))return await res.arrayBuffer();
+  const reader=res.body.getReader(),chunks=[];
+  progress.max=size;progress.value=0;
+  for(;;){
+   const {done,value}=await reader.read();
+   if(done)break;
+   arm();chunks.push(value);
+   progress.value+=value.byteLength;
+   $('#loadTitle').textContent='正在加载 3D 校园 '+Math.floor(progress.value/size*100)+'%';
   }
-  const head=new DataView(bytes);
-  if(head.getUint32(0,true)!==0x46546c67||head.getUint32(8,true)!==bytes.byteLength)throw Error('Invalid GLB');
-  return bytes
- }finally{clearTimeout(timeout)}
+  return await new Blob(chunks).arrayBuffer()
+ }finally{clearTimeout(timer)}
 }
-async function loadGLB(path,withProgress=false){
-  const buf = await fetchModel(path,withProgress);
+async function loadGLB(path){
+ let buf;
+ if(path.endsWith('.gz')&&location.hostname.endsWith('.github.io')){
+  try{buf=await downloadRanges(path)}
+  catch(e){console.warn('改用整文件下载',e)}
+ }
+ if(!buf)buf=await downloadModel(path);
+ $('#loadTitle').textContent='正在绘制 3D 校园';
+ const magic=new Uint8Array(buf);
+ if(magic[0]===31&&magic[1]===139){
+  buf=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+ }
+ const head=new DataView(buf);
+ if(head.getUint32(0,true)!==0x46546c67||head.getUint32(8,true)!==buf.byteLength)throw Error('Invalid GLB');
+
   const dv = new DataView(buf); let off = 12, json, bin;
   while(off < buf.byteLength){ const len = dv.getUint32(off, true), type = dv.getUint32(off+4, true);
     if(type === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, off+8, len))); else bin = buf.slice(off+8, off+8+len);
@@ -1239,13 +1295,13 @@ function rng(seed){ let s = seed >>> 0 || 1; return ()=>((s = (s*1664525 + 10139
  try{
   let exterior;
   if(typeof DecompressionStream==='function'){
-   try{exterior=await loadGLB('campus.glb.gz',true)}
+   try{exterior=await loadGLB('campus.glb.gz')}
    catch(error){console.warn('正在改用原始 GLB 文件',error)}
   }
   if(!exterior){
    progress.removeAttribute('value');
    $('#loadTitle').textContent='正在加载完整 3D 校园';
-   exterior=await loadGLB('campus.glb',true)
+   exterior=await loadGLB('campus.glb')
   }
   if(!view3d)return;
   buildCampus(exterior);
