@@ -174,8 +174,8 @@
       const view=VIEWS[last?'final':'cover'];
       const axis=new T.Vector3(...view.l).sub(new T.Vector3(...view.p)).normalize();
       const right=axis.clone().cross(cam.up).normalize(),up=right.clone().cross(axis);
-      const x=mobile ? .66 : last ? .82 : .73;
-      const y=mobile ? .115 : last ? .158 : .173;
+      const x=mobile ? .56 : last ? .835 : .736;
+      const y=mobile ? .101 : last ? .158 : .173;
       const k=Math.tan(cam.fov*Math.PI/360);
       uniforms.uAxis.value.copy(axis).addScaledVector(right,(2*x-1)*k*cam.aspect).addScaledVector(up,(1-2*y)*k).normalize();
       uniforms.uWidth.value=mobile ? Math.min(.22,cam.aspect*.43) : Math.min(.4,cam.aspect*.222);
@@ -769,36 +769,114 @@
   }
   addEventListener('resize',fitPhotos);
   albumPanel?.addEventListener('transitionend',e=>{if(e.target===albumPanel)fitPhotos();});
-  G.setPhotos = function(urls){
-    for(const m of photoList){ m.material.uniforms.uTex.value.dispose(); m.material.dispose(); }
-    photoGroup.clear(); photoList.length = 0;
+  // 同一组原图用于首尾星空和第 15 页。预览共享纹理，点开时读取原图。
+  let albumLoaded=false;
+  function albumSheet(urls){
+    if(!localTextures)return new T.TextureLoader().load('assets/sky-album.webp',()=>{albumLoaded=true});
+    // 直接双击网页版文件夹时，从 GLB 配套的本地原图绘制预览。
+    const canvas=document.createElement('canvas');
+    canvas.width=1536; canvas.height=1280;
+    const ctx=canvas.getContext('2d'),sheet=new T.CanvasTexture(canvas);
+    Promise.all(urls.map(async (url,i)=>{
+      const img=new Image();
+      img.src=textureURL(url);
+      await img.decode();
+      const k=248/Math.max(img.width,img.height);
+      const w=k*img.width,h=k*img.height;
+      ctx.drawImage(img,i%6*256+(256-w)/2,Math.floor(i/6)*256+(256-h)/2,w,h);
+    })).then(()=>{sheet.needsUpdate=true;albumLoaded=true;});
+    return sheet;
+  }
+  const aspects=[2.0979, 1.0, 0.99667, 0.99889, 0.47667, 1.0, 2.0979, 1.00347, 1.0, 2.0979, 1.00111, 1.0, 0.47556, 2.0979, 2.0979, 1.0, 0.47667, 1.00293, 0.99889, 2.0979, 0.47444, 1.00334, 1.00223, 1.00111, 1.0, 0.99778, 1.52542, 0.99889, 1.0, 1.52542];
+  G.setPhotos=function(urls){
+    if(photoList.length) return;
     fitPhotos();
-    const loader = new T.TextureLoader();
-    urls.forEach((u,i)=>{
-      const tex = loader.load(textureURL(u), t=>{ mesh.userData.aspect=t.image.width/t.image.height; mesh.visible=true; });
-      tex.anisotropy = Math.min(4,R.capabilities.getMaxAnisotropy());
-      const mat = new T.ShaderMaterial({uniforms:Object.assign({uTex:{value:tex}, uHover:{value:0}, uK:{value:i/urls.length}}, U), transparent:true, depthWrite:false, vertexShader:`
-        varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader:GL+`
-        uniform sampler2D uTex; uniform float uHover, uPhoto, uK; varying vec2 vUv;
-        void main(){ vec2 c = abs(vUv-.5);
-          float frame = smoothstep(.473, .486, max(c.x, c.y));
-          vec3 img = toLin(texture2D(uTex, vUv).rgb);
-          vec3 col = mix(img*.82,vec3(1.,.80,.5)*(1.36+uHover*1.5),frame);
-          float a = smoothstep(uK*.55, uK*.55+.32, uPhoto);
-          col *= 1. + uHover*.12;
-          gl_FragColor = vec4(col, a); }`});
-      const mesh = new T.Mesh(photoPlane, mat);
+    const albumTexture=albumSheet(urls);
+    albumTexture.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());
+    urls.forEach((url,i)=>{
+      const uvCell=new T.Vector2(i%6,4-Math.floor(i/6));
+      const mat=new T.ShaderMaterial({uniforms:{
+          uTex:{value:albumTexture},uCell:{value:uvCell},uHover:{value:0},uK:{value:i/urls.length},
+          uAspect:{value:aspects[i]},uOpacity:{value:0},uPhoto:U.uPhoto
+        },transparent:true,depthWrite:false,vertexShader:`
+          varying vec2 vUv;
+          void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+        fragmentShader:GL+`
+          uniform sampler2D uTex; uniform vec2 uCell;
+          uniform float uHover,uK,uAspect,uOpacity,uPhoto;
+          varying vec2 vUv;
+          void main(){
+            vec2 c=abs(vUv-.5);
+            vec2 scale=min(vec2(1.),vec2(uAspect,1./uAspect));
+            vec2 st=(uCell+.5+(vUv-.5)*scale*.97)/vec2(6.,5.);
+            vec3 img=toLin(texture2D(uTex,st).rgb);
+            float border=min((.5-c.x)*scale.x,(.5-c.y)*scale.y);
+            float frame=1.-smoothstep(.010,.022,border);
+            vec3 col=mix(img*.85,vec3(1.,.81,.56)*(1.28+uHover*1.3),frame);
+            float a=uOpacity<0. ? smoothstep(uK*.55,uK*.55+.32,uPhoto) : uOpacity;
+            gl_FragColor=vec4(col*(1.+uHover*.12),a);
+          }`});
+      const mesh=new T.Mesh(photoPlane,mat);
       const ring=i<5?0:i<15?1:2, start=[0,5,15][ring], count=[5,10,15][ring];
-      mesh.userData={url:u,aspect:1,ring,phase:(i-start)*2*Math.PI/count+ring*.6};
-      mesh.visible=false;
-      photoGroup.add(mesh); photoList.push(mesh);
+      mesh.userData={url,aspect:aspects[i],ring,phase:(i-start)*2*Math.PI/count+ring*.6};
+      photoGroup.add(mesh);
+      photoList.push(mesh);
     });
   };
+  const skyDirection=new T.Vector3();
+  const zoomLayer=document.getElementById('zoom');
+  let albumTime=0,prevAlbumFrame=0;
+  function skyPictures(){
+    const end=currentView==='final', vertical=cam.aspect<=1.2;
+    const axis=nightSpiral.uniforms.uAxis.value;
+    skyDirection.copy(axis).transformDirection(cam.matrixWorldInverse);
+    if(skyDirection.z>=-.35){photoGroup.visible=false;return}
+    const dist=1420,depth=-skyDirection.z*dist;
+    const unit=2*depth*Math.tan(cam.fov*Math.PI/360)/innerHeight;
+    const count=vertical ? 6 : end ? 8 : 10;
+    const rx=innerWidth*(vertical ? .317 : end ? .109 : .177);
+    const ry=innerHeight*(vertical ? .048 : end ? .095 : .108);
+    const size=Math.min(ry*.69,rx*(vertical ? .336 : end ? .294 : .246));
+    const tau=Math.PI*2, step=tau/count;
+    const period=step*photoList.length;
+    photoGroup.position.copy(cam.position).addScaledVector(axis,dist);
+    photoGroup.quaternion.copy(cam.quaternion);
+    // 照片在轨道远端依次交替，前排略大，保留每张照片的原始比例。
+    for(let i=0;i<photoList.length;i++){
+      const m=photoList[i],aspect=m.userData.aspect;
+      const phase=((i+(end?13:0))*step+albumTime*.23+step*.32)%period;
+      m.visible=phase<tau;
+      if(!m.visible)continue;
+      const angle=phase+Math.PI/2,x=Math.cos(angle),y=Math.sin(angle);
+      const fade=Math.min(1,Math.min(phase,tau-phase)/(step*.33));
+      m.material.uniforms.uOpacity.value=fade*fade*(3-2*fade);
+      const perspective=1+.12*y;
+      const w=size*Math.min(1.35,Math.sqrt(aspect),aspect*1.32)*(1-.15*y);
+      const h=w/aspect;
+      const sx=x*rx,sy=y*ry+x*ry*.28;
+      m.scale.set(w*unit,h*unit,1);
+      m.position.set(unit*sx*perspective+skyDirection.x*dist*(perspective-1),
+                     unit*sy*perspective+skyDirection.y*dist*(perspective-1),depth*(1-perspective));
+      m.rotation.set(.13*y,-.27*x,.09*x+.045*Math.sin(angle*2));
+    }
+  }
   // 三条相邻的椭圆轨道：远处的照片更小，近处略微向观众转动。
   const albumShift = new T.Vector3();
-  function updatePhotos(){
+  function updatePhotos(now){
+    const delta=Math.max(0,Math.min(.16,(now-prevAlbumFrame)*.001));
+    prevAlbumFrame=now;
+    if(!albumLoaded || !photoList.length || world!=='campus'){
+      photoGroup.visible=false;
+      return;
+    }
+    if(!drag && zoomLayer.style.display!=='flex' && (nightSpiral.mesh.visible||G.onPhoto)) albumTime+=delta;
+    if(currentView==='cover'||currentView==='final'){
+      photoGroup.visible=true;
+      skyPictures();
+      return;
+    }
     const strength=U.uPhoto.value;
-    photoGroup.visible = strength>.01 && world==='campus' && !!G.onPhoto && photoList.length>0;
+    photoGroup.visible = strength>.01 && !!G.onPhoto;
     if(!photoGroup.visible) return;
     const {width:w,height:h,left,top}=photoBox;
     const unit = 2*311.45*Math.tan(cam.fov*Math.PI/360)/innerHeight;
@@ -810,7 +888,9 @@
     photoGroup.quaternion.copy(cam.quaternion);
     for(const m of photoList){
       const {aspect,phase,ring}=m.userData;
-      const a=phase-orbit.yaw;
+      m.visible=true;
+      m.material.uniforms.uOpacity.value=-1;
+      const a=phase+albumTime*(.102-ring*.022)-orbit.yaw;
       const x=Math.cos(a),y=Math.sin(a),r=(.31+.345*ring)*strength;
       const depth=(x*.085+y*(.095+orbit.pitch*.18))*r;
       const perspective=1-depth;
@@ -881,7 +961,7 @@
       updateFire();
     }
     clearTimeout(pendingView); currentView=name;
-    nightSpiral.mesh.visible=name==='cover'||name==='final';
+    nightSpiral.mesh.visible=name==='cover'||name==='final'||name==='photos';
     nightOn.value=nightSpiral.mesh.visible?1:0;
     if(nightSpiral.mesh.visible) nightSpiral.place();
     if(name==='photos') fitPhotos();
@@ -987,7 +1067,9 @@
   cv.addEventListener('click',()=>{
     const photo=pendingPhoto;
     pendingPhoto=null;
-    if(photo && G.onPhoto && currentView==='photos') G.onPhoto(photo.userData.url,photo);
+    if(!photo)return;
+    if(currentView==='photos' && G.onPhoto) G.onPhoto(photo.userData.url,photo);
+    else if(currentView==='cover'||currentView==='final') window.zoomImg(photo.userData.url);
   });
   addEventListener('pointercancel', e=>{ if(drag?.id===e.pointerId) drag=null; });
   addEventListener('blur',()=>{drag=null;});
@@ -1008,11 +1090,12 @@
   let hoverP = null;
   const photoRay=new T.Raycaster(), pointerNdc=new T.Vector2();
   function nearestPhoto(e){
-    if(!e || !G.onPhoto || currentView!=='photos' || !photoGroup.visible || U.uPhoto.value<.5) return null;
+    const night=currentView==='cover'||currentView==='final';
+    if(!e || !photoGroup.visible || (!night && (!G.onPhoto || currentView!=='photos'||U.uPhoto.value<.5))) return null;
     const r=cv.getBoundingClientRect();
     pointerNdc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);
     photoRay.setFromCamera(pointerNdc,cam);
-    const hit=photoRay.intersectObjects(photoList,false).find(({object:m})=>m.visible && U.uPhoto.value>m.material.uniforms.uK.value*.55+.12);
+    const hit=photoRay.intersectObjects(photoList,false).find(({object:m})=>m.visible && (night ? m.material.uniforms.uOpacity.value>.35 : U.uPhoto.value>m.material.uniforms.uK.value*.55+.12));
     return hit?.object || null;
   }
   function hoverPick(e){ const m = nearestPhoto(e); if(m !== hoverP){ if(hoverP) hoverP.material.uniforms.uHover.value = 0; hoverP = m; if(m) m.material.uniforms.uHover.value = 1; cv.style.cursor = m ? 'pointer' : ''; } }
@@ -1064,7 +1147,11 @@
       a.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
       a.el.style.visibility=q.vis && world==='room' ? '' : 'hidden';
     });
-    updatePhotos();
+    updatePhotos(now);
+    if(currentView==='photos'){
+      nightSpiral.uniforms.uAxis.value.copy(GAL_POS).sub(cam.position).normalize();
+      nightSpiral.uniforms.uWidth.value=Math.min(.65,photoBox.width/innerHeight*.5);
+    }
     updateFire();
     post();
   }

@@ -11,8 +11,11 @@ window.Mods = (function(){
   }
   const M = {};
 
+  // 各页复用这 30 张原图。
+  const urls = ['assets/star-80.jpg','assets/star-81.jpg','assets/star-82.jpg','assets/star-83.jpg','assets/star-84.jpg','assets/star-85.jpg','assets/star-86.jpg','assets/star-87.jpg','assets/star-88.jpg','assets/star-89.jpg','assets/star-90.jpg','assets/star-91.jpg','assets/star-92.jpg','assets/star-93.jpg','assets/star-94.jpg','assets/star-95.jpg','assets/star-96.jpg','assets/star-97.jpg','assets/star-98.jpg','assets/star-99.jpg','assets/star-100.jpg','assets/star-101.jpg','assets/star-102.jpg','assets/star-103.jpg','assets/star-104.jpg','assets/star-105.jpg','assets/star-106.jpg','assets/star-107.jpg','assets/star-108.jpg','assets/star-109.jpg'];
+
   // 01 封面
-  M.cover = root=>{ root._enter = ()=>scene({}); };
+  M.cover = root=>{ root._enter = ()=>{ G().setPhotos(urls); scene({}); }; };
 
   // 02 大厅：适性双色德育
   M.hall = root=>{
@@ -283,9 +286,8 @@ window.Mods = (function(){
 
   // 15 星辰六班
   M.stars = root=>{
-    const urls = ['assets/star-80.jpg','assets/star-81.jpg','assets/star-82.jpg','assets/star-83.jpg','assets/star-84.jpg','assets/star-85.jpg','assets/star-86.jpg','assets/star-87.jpg','assets/star-88.jpg','assets/star-89.jpg','assets/star-90.jpg','assets/star-91.jpg','assets/star-92.jpg','assets/star-93.jpg','assets/star-94.jpg','assets/star-95.jpg','assets/star-96.jpg','assets/star-97.jpg','assets/star-98.jpg','assets/star-99.jpg','assets/star-100.jpg','assets/star-101.jpg','assets/star-102.jpg','assets/star-103.jpg','assets/star-104.jpg','assets/star-105.jpg','assets/star-106.jpg','assets/star-107.jpg','assets/star-108.jpg','assets/star-109.jpg'];
-    let built = false; const seen = new Set();
-    root._enter = ()=>{ if(!built){ built = true; G().setPhotos(urls); }
+    const seen = new Set();
+    root._enter = ()=>{ G().setPhotos(urls);
       scene({photo:1}, 2600);
       G().onPhoto = url=>{ zoomImg(url); chime(988, .8, .05); }; };
     root._leave = ()=>{ G().onPhoto = null; };
@@ -297,7 +299,7 @@ window.Mods = (function(){
 
   // 16 尾声
   M.end = root=>{
-    root._enter = ()=>scene({});
+    root._enter = ()=>{ G().setPhotos(urls); scene({}); };
   };
   return M;
 })();
