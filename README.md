@@ -1,6 +1,6 @@
 # 3D 互动课件
 
-**在线观看：https://zlj0110.github.io/3d-courseware/**
+[校园导览](https://zlj0110.github.io/3d-courseware/) · [全部课件](https://zlj0110.github.io/3d-courseware/courses.html)
 
 本站收录 11 份互动课件与数字孪生校园。网页采用静态部署，脚本和媒体随各课件一同发布。
 
@@ -21,7 +21,9 @@
 
 ## 在线访问（GitHub Pages）
 已开启 GitHub Pages（main 分支根目录）：`https://zlj0110.github.io/3d-courseware/`。
-更新课件时，按目录替换完整网页版。新增课件请同步更新首页入口和封面。
+网站首页直接进入校园导览，原有的 `digital-twin/` 地址继续可用。点击右上角“全部课件”进入 `courses.html`，可按学段筛选和搜索，点击“返回校园”回到导览。新增课件时请在 `courses.html` 中更新入口和封面。
+
+旧二维码的 `/digital-twin/index.html` 和 `/digital-twin/` 会跳转到站点首页。首页使用 `digital-twin/js/guide.js` 和 `digital-twin/css/guide.css`。调整教室或社团数据时请更新脚本中的 `guideData` 及对应场地，并同步更新首页的资源版本号。
 
 ## Docker 镜像
 每次推送到 main，GitHub Actions 会自动构建镜像并发布到 GitHub 镜像仓库：
