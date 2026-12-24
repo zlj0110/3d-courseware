@@ -3,7 +3,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="data:,"><meta name="theme-color" content="#00695e">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob:; script-src 'self'; style-src 'self' 'unsafe-inline'; connect-src 'self'; font-src data:; base-uri 'none'">
-<title>“赋力・AI・课堂” 研讨会 · 课程超市 · 社团展示课</title><link rel="stylesheet" href="digital-twin/css/guide.css?v=campus1"><script defer src="digital-twin/js/guide.js?v=campus1"></script>
+<link rel="preload" as="script" href="digital-twin/js/three.min.js" fetchpriority="high">
+<link rel="preload" as="fetch" crossorigin="anonymous" href="digital-twin/assets/campus.glb.gz" fetchpriority="high">
+<title>“赋力・AI・课堂” 研讨会 · 课程超市 · 社团展示课</title><link rel="stylesheet" href="digital-twin/css/guide.css?v=live3d2"><script defer src="digital-twin/js/guide.js?v=live3d2"></script>
 </head>
 <body>
 <header><img src="digital-twin/assets/school-wordmark.png" alt="宝鸡市渭滨第一学校"><span class="divider"></span><h1>“赋力・AI・课堂” 研讨会 · 课程超市 · 社团展示课</h1><div class="grow"></div>
@@ -21,12 +23,14 @@
 <div id="detail" hidden><div id="backRow"><button id="back"><i data-ic="back"></i>返回列表</button></div><section id="detailBody"></section></div>
 </aside>
 <section id="map" aria-label="校园导览地图">
-<div id="world"><div id="flat" aria-hidden="true"><picture>
- <source media="(max-width:950px) and (orientation:portrait), (max-width:790px)" srcset="digital-twin/assets/campus-mobile.webp">
- <img id="campusPhoto" src="digital-twin/assets/campus-wide.webp" alt="" fetchpriority="high" draggable="false">
-</picture><img hidden id="simplePlan" alt=""></div><canvas id="gl" hidden></canvas>
+<div id="world"><canvas id="gl" hidden></canvas>
 <svg id="track" aria-hidden="true"></svg><div id="pins"></div>
-<div id="loading" hidden></div></div>
+<div id="loading" role="status">
+ <strong id="loadTitle">正在加载 3D 校园</strong>
+ <progress id="loadProgress" aria-label="校园模型加载进度"></progress>
+ <span id="loadHint">可先查教室或找社团</span>
+ <button id="reload3d" hidden>重新加载</button>
+</div></div>
 <div id="plan" hidden></div>
 <div id="clubLayer" hidden><svg aria-hidden="true"></svg><div id="badges"></div></div>
 <button id="bubbleToggle" class="float" aria-pressed="true" hidden><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h12a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3h-6l-5 3v-3H6a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Zm1 5h10M7 13h6"/></svg><span>社团名称</span></button>

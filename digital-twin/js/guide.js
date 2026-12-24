@@ -731,7 +731,7 @@ document.addEventListener("DOMContentLoaded",()=>{
 })();
 
 (()=>{
-const $=s=>document.querySelector(s),world=$('#world'),flat=$('#flat'),pins=$('#pins'),track=$('#track');
+const $=s=>document.querySelector(s),world=$('#world'),pins=$('#pins'),track=$('#track');
 const places={
  south:[-17,2,52,'正门'],m:[13,21,-32,'中学部'],p:[10,16,31,'小学部'],a:[65,21,0,'行政楼'],gym:[-57,12,-31,'体育馆'],hall:[-49,9,34,'报告厅'],yard:[-145,2,0,'大操场'],mini:[-197,2,77,'小足球场'],nw:[-181,2,-53,'操场西北'],small:[-134,2,77,'小操场'],volley:[-206.5,2,40.5,'排球场']
 };
@@ -740,7 +740,7 @@ const walks={m:[...c,[-10,-13]],p:[...c.slice(0,3),[-9,32]],a:[...c,[52,0]],hall
 const tags={m:'北楼',p:'南楼',a:'东侧'};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let exteriorReady=false;
-let state={view:'campus'},w=0,h=0,ready=true,simple=true,sc=1,pan=[0,0],inner=null,rt=[],labels=[],mode='campus',view3d;
+let state={view:'campus'},w=0,h=0,simple=true,inner=null,rt=[],labels=[],mode='campus',view3d;
 const svgNS='http://www.w3.org/2000/svg';
 function addLabel(id,pos,name,style='',priority=0){
  const el=document.createElement('button');el.className='tag '+style;el.dataset.poi=id;
@@ -882,73 +882,64 @@ function projectLabels(proj){
  track.querySelectorAll('path').forEach(p=>p.setAttribute('d',line));
  track.querySelectorAll('circle').forEach((p,i)=>{let pt=i?a.at(-1):a[0];p.setAttribute('cx',pt[0]);p.setAttribute('cy',pt[1])});
 }
-// Keep entrance labels and walking routes on the same rendered campus while the model streams.
-const photos={"mobile": {"width": 1224, "height": 1240, "areaW": 963.6999999999999, "areaH": 867.0999999999999, "pos": [1.8395818542, 0.1263356624, 0.0397231539, 0.0397080242, 0, 0.9051524133, -0.8681498404, -0.8678191797, 0.1474813095, -1.575825391, -0.4954796875, -0.4952909692, 115.5210190294, 29.0074060198, 436.7517549203, 437.3852526331]}, "wide": {"width": 2280, "height": 1297, "areaW": 1500, "areaH": 1037.5, "pos": [1.1542131431, 0.3309883666, 0.1636033783, 0.1635410651, 0, 1.4948771218, -0.696972172, -0.6967067093, 0.2702513462, -1.4136141349, -0.6987316518, -0.698465519, 69.8158709643, 37.9028361228, 392.9499636362, 393.6001445679]}};
-const photo=$('#campusPhoto'),simpleMap=$('#simplePlan');
-const narrow=matchMedia('(max-width: 950px) and (orientation:portrait), (max-width: 790px)');
-function redrawFlat(){
- if(!w||!h)return;
- flat.style.transform='translate('+pan[0]+'px,'+pan[1]+'px) scale('+sc+')';
- if(photo.hidden){
-  const s=Math.min(w/340,h/220)*sc;
-  projectLabels(([x,y,z])=>[w*.5+(x+65)*s+pan[0],h*.5+(z-5)*s+pan[1],true]);
-  return
- }
- const p=photos[narrow.matches?'mobile':'wide'],m=p.pos;
- const fit=Math.min(w/p.areaW,h/p.areaH);
- const width=p.width*fit,height=p.height*fit;
- photo.style.width=width+'px';
- photo.style.height=height+'px';
- projectLabels(([x,y,z])=>{
-   const row=i=>m[i]*x+m[i+4]*y+m[i+8]*z+m[i+12];
-   const q=row(3);
-   return [w/2+pan[0]+width*sc*.5*row(0)/q,h/2+pan[1]-height*sc*.5*row(1)/q,q>0]
- })
+const loading=$('#loading'),progress=$('#loadProgress'),map=$('#map');
+let failed=false;
+$('#reload3d').onclick=()=>location.reload();
+function fail3D(title,hint,error){
+ console.warn(title,error);
+ failed=true;
+ $('#loadTitle').textContent=title;
+ $('#loadHint').textContent=hint;
+ progress.hidden=true;
+ $('#reload3d').hidden=false;
+ if(!world.hidden&&state.view==='campus')show(state)
 }
-function usePlan(){
- photo.hidden=true;
- simpleMap.src=asset('assets/site-plan.svg');
- simpleMap.hidden=false;
- if(simple)redrawFlat()
-}
-photo.onerror=usePlan;
-photo.onload=()=>{if(simple)redrawFlat()};
-if(photo.complete&&!photo.naturalWidth)usePlan();
-
 function fallback(error){
  exteriorReady=false;view3d=null;
- console.warn('校园切换到离线平面图',error);simple=true;ready=true;mode='campus';
- $('#gl').hidden=true;$('#loading').hidden=true;flat.hidden=false;$('#worldName').textContent='校园总图';
- $('[data-view=cut]').hidden=true;$('#top').hidden=true;$('#north').hidden=true;
- if(photo.hidden)usePlan();
- refreshLabels();redrawFlat();window.no3d?.()
+ $('[data-view=cut]').hidden=true;
+ fail3D('无法启动 3D 校园','请检查网络和浏览器的 WebGL 支持，也可查看楼层平面图。',error);
+ window.no3d?.()
 }
-function redraw(){if(simple)redrawFlat();else view3d?.draw()}
-function measure(){w=world.clientWidth;h=world.clientHeight;if(!w||!h)return;for(const l of labels){l.w=l.el.offsetWidth;l.h=l.el.offsetHeight}if(view3d&&!simple)view3d.resize();else redraw()}
-function show(next){
-
- state=next;
- simple=!view3d||(!exteriorReady&&next.view==='campus');
- mode=simple?'campus':next.view;
- $('#gl').hidden=simple;
- flat.hidden=!simple;
- $('#loading').hidden=true;
- $('#top').hidden=simple;$('#north').hidden=simple&&photo.hidden;
- if(!ready)return;
+function measure(){
  w=world.clientWidth;h=world.clientHeight;
- if(simple){pan=[0,0];sc=1;refreshLabels();redrawFlat()}
- else view3d.show()
+ if(!w||!h)return;
+ for(const l of labels){l.w=l.el.offsetWidth;l.h=l.el.offsetHeight}
+ if(view3d&&!simple)view3d.resize()
 }
-function zoom(k){if(simple){sc=Math.max(.8,Math.min(5,sc*k));redrawFlat()}else view3d?.zoom(k)}
-function reset(top=false){if(simple){sc=1;pan=[0,0];redrawFlat()}else view3d?.reset(top)}
+function show(next){
+ state=next;
+ mode=next.view;
+ simple=!view3d||(!exteriorReady&&mode==='campus');
+ $('#gl').hidden=simple;
+ loading.hidden=!simple;
+ $('#north').hidden=$('#top').hidden=simple;
+ map.dataset.status=simple?(failed?'failed':'loading'):'ready';
+ if(simple){
+  pins.replaceChildren();track.replaceChildren();labels=[];rt=[];
+  return
+ }
+ w=world.clientWidth;h=world.clientHeight;
+ view3d.show()
+}
+function zoom(k){if(!simple)view3d.zoom(k)}
+function reset(top=false){if(!simple)view3d.reset(top)}
 window.campus={show,zoom,reset,get simple(){return !view3d}};
 const points=new Map();let dragged=false;
 world.oncontextmenu=e=>e.preventDefault();
 world.onpointerdown=e=>{
- if(e.target.closest('button'))return;
- world.setPointerCapture(e.pointerId);points.set(e.pointerId,[e.clientX,e.clientY]);
+ if(simple)return;
+ // A drag can start on a building label, while a short tap keeps its native click.
+ const label=e.target.closest('#pins button');
+ if(!label&&e.target.closest('button'))return;
+ (label||world).setPointerCapture(e.pointerId);
+ points.set(e.pointerId,[e.clientX,e.clientY]);
  dragged=points.size>1;world.classList.add('held')
 };
+world.addEventListener('click',e=>{
+ if(dragged&&e.detail&&e.target.closest('#pins button')){
+  e.stopPropagation();e.preventDefault()
+ }
+},true);
 world.onpointermove=e=>{
  if(!points.has(e.pointerId))return;
  let [x,y]=points.get(e.pointerId),dx=e.clientX-x,dy=e.clientY-y;
@@ -957,13 +948,12 @@ world.onpointermove=e=>{
  if(points.size>1){
   let [a,b]=[...points.entries()].find(([k])=>k!==e.pointerId)[1];
   zoom(Math.hypot(e.clientX-a,e.clientY-b)/Math.max(1,Math.hypot(x-a,y-b)))
- }else if(simple){pan[0]+=dx;pan[1]+=dy;redrawFlat()}
- else view3d?.drag(dx,dy,e.buttons===2||e.shiftKey||mode==='cut');
+ }else if(!simple)view3d?.drag(dx,dy,e.buttons===2||e.shiftKey||mode==='cut');
  points.set(e.pointerId,[e.clientX,e.clientY])
 };
 world.onpointercancel=world.onpointerup=e=>{
  if(!points.has(e.pointerId))return;
- if(e.type==='pointerup'&&!dragged&&!simple)view3d?.pick(e);
+ if(e.type==='pointerup'&&!dragged&&!simple&&!e.target.closest('#pins button'))view3d?.pick(e);
  points.delete(e.pointerId);if(!points.size)world.classList.remove('held')
 };
 world.addEventListener('wheel',e=>{e.preventDefault();zoom(Math.exp(-Math.max(-120,Math.min(120,e.deltaY))*.0019))},{passive:false});
@@ -972,7 +962,8 @@ async function init(){
  $('[data-view=cut]').hidden=true;
  if(!window.THREE)await new Promise((resolve,reject)=>{
   const script=document.createElement('script');
-  script.src=asset('js/three.min.js');script.onload=resolve;script.onerror=reject;
+  const limit=setTimeout(()=>reject(Error('3D 引擎加载超时')),30000);
+  script.src=asset('js/three.min.js');script.onload=()=>{clearTimeout(limit);resolve()};script.onerror=e=>{clearTimeout(limit);reject(e)};
   document.head.appendChild(script)
  });
  const T=window.THREE;
@@ -984,31 +975,43 @@ renderer.outputEncoding = T.sRGBEncoding;
 const scene=new T.Scene();scene.background=new T.Color(0xbdd9ec);scene.fog=new T.FogExp2(0xd9e8f1,.0011);
 const cam=new T.PerspectiveCamera(42,1,.4,2100);
 
-const fetchBytes=async path=>{
- let last;
- for(let k=0;k<2;k++){
-   try{
-    const res=await fetch(path,{cache:k?'reload':'default'});
-    if(!res.ok)throw Error(res.status);
-    return await res.blob()
-   }catch(e){last=e}
- }
- throw last
-};
-async function campusBuffer(){
-  const text=await (await fetchBytes(asset('js/campus-data.js'))).text();
-  const result=text.match(/campusGzip\s*=\s*'([^']+)'/);
-  if(!result)throw Error('未读取到校园模型');
-
-  if(!window.DecompressionStream) throw new Error('请使用新版 Chrome、Edge 或 Firefox 打开校园。');
-  const packed = atob(result[1]);
-  delete window.campusGzip;
-  const bytes = new Uint8Array(packed.length);
-  for(let k=0;k<packed.length;k++) bytes[k] = packed.charCodeAt(k);
-  return new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+// Load the full original campus.glb. The .gz copy has identical geometry and materials.
+async function fetchModel(path,withProgress=false){
+ const abort=new AbortController();
+ let timeout;
+ function arm(){clearTimeout(timeout);timeout=setTimeout(()=>abort.abort(),18000)}
+ arm();
+ try{
+  const res=await fetch(asset('assets/'+path),{signal:abort.signal,priority:withProgress?'high':'low'});
+  if(!res.ok)throw Error('Model HTTP '+res.status);
+  const size=Number(res.headers.get('Content-Length'));
+  let bytes;
+  if(withProgress&&res.body&&size>0&&!res.headers.get('Content-Encoding')){
+   const reader=res.body.getReader(),chunks=[];
+   let received=0;
+   progress.max=size;
+   progress.value=0;
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    arm();chunks.push(value);received+=value.byteLength;
+    progress.value=received;
+    $('#loadTitle').textContent='正在加载 3D 校园 '+Math.floor(Math.min(1,received/size)*100)+'%';
+   }
+   bytes=await new Blob(chunks).arrayBuffer()
+  }else bytes=await res.arrayBuffer();
+  if(withProgress)$('#loadTitle').textContent='正在绘制 3D 校园';
+  const magic=new Uint8Array(bytes);
+  if(magic[0]===31&&magic[1]===139){
+   bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+  }
+  const head=new DataView(bytes);
+  if(head.getUint32(0,true)!==0x46546c67||head.getUint32(8,true)!==bytes.byteLength)throw Error('Invalid GLB');
+  return bytes
+ }finally{clearTimeout(timeout)}
 }
-async function loadGLB(url){
-  const buf = await campusBuffer(url);
+async function loadGLB(path,withProgress=false){
+  const buf = await fetchModel(path,withProgress);
   const dv = new DataView(buf); let off = 12, json, bin;
   while(off < buf.byteLength){ const len = dv.getUint32(off, true), type = dv.getUint32(off+4, true);
     if(type === 0x4E4F534A) json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, off+8, len))); else bin = buf.slice(off+8, off+8+len);
@@ -1229,26 +1232,30 @@ function rng(seed){ let s = seed >>> 0 || 1; return ()=>((s = (s*1664525 + 10139
   for(let g of court.children)if(/^(Hall_|Library|Courtyard|Streetscape|Planters|Blossom|Site_Tree)/.test(g.name)||g.isInstancedMesh)g.visible=!cut;
  }
  view3d={show:setScene,draw,zoom,reset,drag,pick,resize(){resize();if(cur)go(viewpoint(),false)}};
- ready=true;
  $('[data-view=cut]').hidden=false;
  if(world.clientWidth)show(state);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback('WebGL context lost')});
 
  try{
-  const exterior=await loadGLB();
+  let exterior;
+  if(typeof DecompressionStream==='function'){
+   try{exterior=await loadGLB('campus.glb.gz',true)}
+   catch(error){console.warn('正在改用原始 GLB 文件',error)}
+  }
+  if(!exterior){
+   progress.removeAttribute('value');
+   $('#loadTitle').textContent='正在加载完整 3D 校园';
+   exterior=await loadGLB('campus.glb',true)
+  }
   if(!view3d)return;
   buildCampus(exterior);
   exteriorReady=true;
-  $('#worldName').textContent='3D 校园';
   renderer.shadowMap.needsUpdate=true;
   if(mode==='cut'){
-   showExterior(false);
-   draw()
-  }else if(world.clientWidth)show(state);
- }catch(e){
-  $('#worldName').textContent='校园总图';console.warn('外景模型未加载，保留校园总图和楼层剖面',e)
- }finally{
-  $('#loading').hidden=true
+   showExterior(false);draw()
+  }else if(!world.hidden)show(state);
+ }catch(error){
+  fail3D('校园模型未能加载','请检查网络后重试，楼层剖面和平面图仍可查看。',error)
  }
 }
 measure();init().catch(fallback);
@@ -1407,7 +1414,7 @@ function renderMap(){
  let chosen=(r&&r.f===s.level&&(o==='all'||r.b===o))?id:'';
  let dest=home?(id==='p1-01'?'hall':id==='m1-01'?'gym':r?.b||id):'';
  let name=r?(dest==='hall'||dest==='gym'?r.name:area[r.b]+' '+r.f+'F'):out[id];
- $('#map').dataset.view=s.view;$('#plan').hidden=!fl;$('#world').hidden=fl;
+ $('#map').dataset.view=s.view;if(fl)$('#map').dataset.status='ready';$('#plan').hidden=!fl;$('#world').hidden=fl;
  for(let el of all('[data-view]'))el.classList.toggle('on',el.dataset.view===s.view);
  $('#zones').hidden=$('#levels').hidden=home;
  $('#zones').innerHTML=['all','m','p','a'].filter(k=>k!=='p'||s.level!==5).map(z=>'<button data-zone="'+z+'" class="'+(z===o?'on':'')+'">'+area[z]+'</button>').join('');
@@ -1427,7 +1434,7 @@ function renderMap(){
   $('#bookList').innerHTML=events.map(({spot:v,acts})=>'<div class="bookGroup"><h3>'+esc(area[v.b]+' · '+v.name)+'</h3>'+acts.map(a=>'<button data-from-pin="'+a.n+'" data-spot="'+v.id+'">'+esc(a.name)+ic('right')+'</button>').join('')+'</div>').join('');
   dlg.showModal();$('#bookList').scrollTop=0
  };
- let caption=home?dest?ic('route')+'正门出发 · '+(r&&dest===r.b?'前往'+area[r.b]+'入口':id==='yard'?'前往操场东侧':'前往'+esc(name)):ic('move')+(matchMedia('(pointer:coarse),(max-width:790px)').matches?'点选楼栋查看分布':'点楼栋看教室 · 滚轮缩放'):
+ let caption=home?dest?ic('route')+'正门出发 · '+(r&&dest===r.b?'前往'+area[r.b]+'入口':id==='yard'?'前往操场东侧':'前往'+esc(name)):ic('move')+(matchMedia('(pointer:coarse),(max-width:790px)').matches?'拖动旋转 · 双指缩放':'拖动旋转 · 滚轮缩放 · 点楼栋看教室'):
   chosen?'<i class="dot orange"></i>'+esc(r.name)+'<span class="split"></span>'+(fl?'走廊中段起 · 门侧示意':'楼层剖面示意'):
   '<i class="dot"></i>社团场地<span class="split"></span>点教室看路线';
  if(!chosen&&(!home||s.outside&&!dest)){
