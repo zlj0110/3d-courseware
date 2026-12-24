@@ -1361,6 +1361,7 @@ function refreshLabels(){
    const sel=r.id===state.selected,act=state.active.includes(r.id),nm=r.name;
    addLabel(r.id,inner.centers[r.id],nm,'roomTag '+(sel?'focus':act?'activeRoom':''),sel?20:act?3:1);
    const tag=labels.at(-1).el;
+   if(sel&&r.id==='a1-02'&&state.zone==='a')tag.dataset.callout='right';
    if(state.zone==='a'&&[2,3].includes(state.level)){
     const i=Number(r.id.split('-')[1]);
     tag.dataset.callout=state.level===2?(i%2?'left':'right'):i<=4?'left':i<9?'right':i%2?'left':'right';
@@ -1743,12 +1744,11 @@ const {rooms,clubs,plans,indexes,marks}=JSON.parse($('#data').textContent),chang
 const labels={'m1-07':'中学评课教室','p1-05':'美术教室1','p1-12':'航模教室','p1-13':'书法教室','p1-14':'美术教室2','p2-05':'小学X-27','p3-03':'小学科创2'};
 const printed=Object.fromEntries(rooms.map(r=>[r.id,r.name]));
 for(let r of rooms)if(labels[r.id])r.name=labels[r.id];
+rooms.find(r=>r.id==='a1-02').name='图书馆旁教室';
 const original=Object.fromEntries(rooms.map(r=>[r.id,r.name])),rm=Object.fromEntries(rooms.map(r=>[r.id,r]));
 const area={all:'全层',m:'中学部',p:'小学部',a:'行政楼',o:'室外'},floors=['','一层','二层','三层','四层','五层'],out={yard:'大操场',mini:'小足球场',small:'小操场',volley:'排球场',nw:'操场西北侧'};
-const raw=["","m2-12","m2-11","a1-01","yard","yard","yard","nw","p1-05","p2-10","p1-12","yard","m1-01","volley","m3-01","m2-10","m2-09","p2-08","m2-05","p1-13","p3-04","","m1-10","m2-04","small","p2-05","p2-02","p2-04","p2-03","p3-03","p3-02","p1-14","mini","p2-07","small","a1-01","m4-03","m3-05","m1-07","m1-08","p1-02","m1-02","yard","m1-08","m4-02","a1-01","p1-02","p1-05","a1-01,p1-01","p1-03"];
-const inform={
-21:['a','前往行政楼一层图书阅览室，在旁边寻找柒弦吉他社标牌。请在现场确认相邻教室的门牌。','a1-01'],
-};
+const raw=["","m2-12","m2-11","a1-01","yard","yard","yard","nw","p1-05","p2-10","p1-12","yard","m1-01","volley","m3-01","m2-10","m2-09","p2-08","m2-05","p1-13","p3-04","a1-02","m1-10","m2-04","small","p2-05","p2-02","p2-04","p2-03","p3-03","p3-02","p1-14","mini","p2-07","small","a1-01","m4-03","m3-05","m1-07","m1-08","p1-02","m1-02","yard","m1-08","m4-02","a1-01","p1-02","p1-05","a1-01,p1-01","p1-03"];
+
 const icons={
 calendar:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2ZM7 3v4M17 3v4M3 10h18M8 15h3',
 search:'M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M16 16l5 5',
@@ -1779,12 +1779,12 @@ function updateData(){
  for(let r of rooms)r.name=changes['r'+r.id]||original[r.id];
  for(let c of clubs){
    c.ids=raw[c.n].split(',').map((z,i)=>changes['c'+c.n+'_'+i]??z);
-   c.areas=c.ids.map(id=>rm[id]?.b||(out[id]?'o':inform[c.n]?.[0]||''));
+   c.areas=c.ids.map(id=>rm[id]?.b||(out[id]?'o':''));
  }
  active=[...new Set(clubs.flatMap(c=>c.ids).filter(id=>rm[id]))]
 }
 const loc=r=>area[r.b]+' · '+floors[r.f];
-const synonyms=id=>({'a1-01':'图书馆 阅览室 图书阅览室','m1-01':'篮球馆 体育馆 室内体育馆','p2-05':'小学X-27 小学X2-27','p3-02':'小学劳技室 劳技教室','p1-12':'机器人教室 航模教室'}[id]||'');
+const synonyms=id=>({'a1-02':'吉他社 图书馆旁教室 图书阅览室旁教室 阅览室旁教室','a1-01':'图书馆 阅览室 图书阅览室','m1-01':'篮球馆 体育馆 室内体育馆','p2-05':'小学X-27 小学X2-27','p3-02':'小学劳技室 劳技教室','p1-12':'机器人教室 航模教室'}[id]||'');
 const title=id=>rm[id]?loc(rm[id])+' '+rm[id].name:out[id]||'位置待确认';
 const links=id=>clubs.filter(c=>id&&c.ids.includes(id));
 function side(r){
@@ -1809,7 +1809,7 @@ function list(){
  all('[data-tab]').forEach(e=>e.classList.toggle('on',e.dataset.tab===state.tab));
  qs.placeholder=is?'搜教室、班级或社团':'搜社团、授课老师或场地';
  $('#cats').innerHTML=(is?['all','m','p','a']:['all','m','p','a','o']).map(z=>'<button data-cat="'+z+'" class="'+(z===state.cat?'on':'')+'">'+(z==='all'?'全部':area[z])+'</button>').join('');
- $('#pending').hidden=is;$('#pending').classList.toggle('on',state.pending);
+ $('#pending').hidden=is||clubs.every(c=>c.ids[0]);$('#pending').classList.toggle('on',state.pending);
  $('#pending').textContent=state.pending?'查看全部':'待确认 '+clubs.filter(c=>!c.ids[0]).length;
  $('#levelFilter').hidden=!is;$('#levelFilter').innerHTML='<select aria-label="按楼层筛选" id="filterFloor">'+['所有楼层',...floors.slice(1)].map((t,i)=>'<option value="'+i+'" '+(i===state.filter?'selected':'')+'>'+t+'</option>').join('')+'</select>';
  $('#filterFloor').onchange=e=>{
@@ -1924,6 +1924,10 @@ function pathTo(r,id){
  if(id==='p3-03')walk='从走廊中段向东看北侧一排，劳动实践教室东边一间就是小学科创2。';
  if(id==='m1-07')walk='从走廊中段向西看南侧一排，舞蹈教室西侧相邻的一间就是中学评课教室。';
  }
+ if(id==='a1-02'){
+  rise='进入行政楼一层，找到图书阅览室（图书馆）。';
+  walk='沿走廊向南，往小学部方向走。图书阅览室南侧相邻的第一间就是'+r.name+'。';
+ }
  if(id==='p1-11')walk='门卫室与接待室相邻，请在正门附近按标识查找。';
  return step(1,start,lane)+step(2,loc(r),rise)+step(3,r.name,walk)
 }
@@ -1934,12 +1938,10 @@ function drawSide(){
  if(c)s+='<p class="teacher">'+esc(c.teacher)+'　·　安排表地点 '+esc(c.place)+'</p>';
  if(c?.ids.length>1)s+='<div class="twoplaces segment">'+c.ids.map((p,i)=>'<button data-place="'+i+'" class="'+(idx===i?'on':'')+'">'+esc(c.place.split('/')[i])+'</button>').join('')+'</div>';
  if(!id){
-  let [,message,ref]=inform[c.n]||['','请先向老师确认门牌信息。'];
-  s+='<div class="uncertain"><strong>'+(ref?'相邻教室门牌待确认':'场地待现场确认')+'</strong><p>'+esc(message)+'</p></div>';
-  if(ref)s+='<button class="secondary" data-landmark="'+ref+'">'+ic('route')+'先到'+esc(rm[ref].name)+ic('right')+'</button>';
-  s+='<p class="note">未确认门牌或场地前，只提供已知位置。</p>';
+  s+='<div class="uncertain"><strong>场地待现场确认</strong></div>';
  }else{
   s+='<div class="location">'+ic('pin')+'<div><b>'+esc(r?loc(r):'室外运动区')+'</b><span>'+esc(r?r.name+(order(r)?' · '+order(r):''):out[id])+'</span></div></div>';
+  if(id==='a1-02'&&!changes['r'+id])s+='<p class="alias">在图书阅览室南侧，原楼层图标为“'+esc(printed[id])+'”。</p>';
   if(r&&labels[id]&&!changes['r'+id]){
    let extra=id==='p2-05'?'安排表写作“小学X2-27”，老师标注为“小学X-27”。':id==='p1-13'?'书法社面向中学，教室按老师标注设在小学部。':id==='p1-12'?'原图标为机器人教室，本次展示使用航模教室名称。':'';
    s+='<button class="verified" data-mark="'+r.f+'">'+ic('image')+'查看老师标注'+ic('right')+'</button>'+(extra?'<p class="alias">'+extra+'</p>':'')
@@ -1970,7 +1972,6 @@ document.addEventListener('click',e=>{
  let btn=e.target.closest('button');if(!btn)return;
  let d=btn.dataset;
  if(d.close!==undefined)btn.closest('dialog').close();
- if(d.landmark)openSel({id:d.landmark},'campus');
  if(d.room)openSel({id:d.room},state.view==='campus'?(window.campus.simple?'floor':'cut'):state.view);
  if(d.club)openSel({num:+d.club,index:+d.index||0},'campus');
  if(d.place!==undefined)openSel({num:state.sel.num,index:+d.place},'campus');
