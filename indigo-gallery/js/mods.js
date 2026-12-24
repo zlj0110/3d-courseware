@@ -5,7 +5,30 @@ window.Mods = (function(){
   const G = ()=>window.Gallery || {};
   const ok = (root, t)=>root.dispatchEvent(new CustomEvent('ok', {detail:t}));
   const $ = (r, s)=>r.querySelector(s), $$ = (r, s)=>[...r.querySelectorAll(s)];
-  const wait = ms=>new Promise(r=>setTimeout(r, ms));
+  // 时间点只在当前页累计。点选展项后，老师可以停在任意一项讲解。
+  function tour(root, cues){
+    let elapsed=0, next=0;
+    const detail=$(root,'.detail'), initial=detail?.innerHTML;
+    root._guide={
+      start(){
+        elapsed=next=0;
+        if(!Demo.enabled) return;
+        $$(root,'.reveal.open').forEach(el=>el.classList.remove('open'));
+        $$(root,'.btn.on,.btn.done').forEach(el=>el.classList.remove('on','done'));
+        if(detail) detail.innerHTML=initial;
+        G().view(root.closest('.slide').dataset.view);
+      },
+      tick(dt){
+        elapsed+=dt;
+        while(next<cues.length && elapsed>=cues[next][0]){
+          cues[next++][1].click();
+        }
+        if(next===cues.length) Demo.finish();
+      }
+    };
+  }
+  const timed=(items,start,interval)=>items.map((el,i)=>[start+i*interval,el]);
+
 
   const JAR = [
     ['蓝草', '采收菘蓝、马蓝、蓼蓝的茎叶——蓝色就藏在这些绿叶里。'],
@@ -38,6 +61,7 @@ window.Mods = (function(){
 
   return {
     plants(root){
+      tour(root,[[4200,$(root,'.reveal')],...timed($$(root,'.jar-steps .btn'),8100,4700)]);
       $$(root, '.plants-btns .btn').forEach(b=>b.onclick = ()=>{ $$(root,'.plants-btns .btn').forEach(x=>x.classList.toggle('on', x===b)); G().close(b.dataset.k); });
       const det = $(root, '.jar-detail'); const seen = new Set();
       $$(root, '.jar-steps .btn').forEach((b,i)=>b.onclick = ()=>{ G().view('jars'); G().jar(i); $$(root,'.jar-steps .btn').forEach((x,k)=>{ x.classList.toggle('on', k===i); }); b.classList.add('done');
@@ -46,6 +70,7 @@ window.Mods = (function(){
       root._enter = ()=>{ G().onPick = k=>{ const m = /^jar(\d)$/.exec(k); if(m){ $$(root,'.jar-steps .btn')[+m[1]].click(); return true; } }; };
     },
     tech(root){
+      tour(root,[...timed($$(root,'.tech-btns .btn'),2300,6200),[27200,$(root,'.reveal')]]);
       const det = $(root, '.tech-detail'); const seen = new Set();
       const show = k=>{ if(!TECH[k]) return false; G().close(k); $$(root,'.tech-btns .btn').forEach(x=>x.classList.toggle('on', x.dataset.k===k)); det.innerHTML = `<b>${TECH[k][0]}</b>　${TECH[k][1]}`; seen.add(k);
         if(seen.size===4 && !root._done){ root._done = 1; ok(root, '四种技艺，一个共同的秘密——防染！'); } return true; };
@@ -53,13 +78,65 @@ window.Mods = (function(){
       const pick = ()=>{ G().onPick = show; }; pick(); root._enter = pick;
     },
     works(root){
+      const works=$$(root,'.works-btns .btn'), cards=$$(root,'.reveal');
+      tour(root,works.flatMap((btn,i)=>[[2300+i*6500,btn],[4500+i*6500,cards[i]]]));
       $$(root, '.works-btns .btn').forEach(b=>b.onclick = ()=>{ $$(root,'.works-btns .btn').forEach(x=>x.classList.toggle('on', x===b)); G().close(b.dataset.k); });
       root.addEventListener('click', ()=>{ if(!root._done && $$(root,'.reveal.open').length===3){ root._done = 1; ok(root, '色彩、造型、内容——蓝白之美，你都读懂了。'); } });
     },
     craft(root){
-      const det = $(root, '.craft-detail'); const seen = new Set();
-      $$(root, '.craft-steps .btn').forEach((b,i)=>b.onclick = ()=>{ $$(root,'.craft-steps .btn').forEach(x=>x.classList.remove('on')); b.classList.add('on','done'); det.innerHTML = `<b>${CRAFT[i][0]}</b>　${CRAFT[i][1]}`; seen.add(i);
-        if(seen.size===6 && !root._done){ root._done = 1; ok(root, '六道工序，环环相扣——核心就是“防染”。'); } });
+      const video=root.closest('.slide').querySelector('video');
+      const det=$(root,'.craft-detail'), buttons=$$(root,'.craft-steps .btn');
+      const blank=$(root,'.blank');
+      // 以片中动作的真实切点为准。没有刻版镜头，保留独立的刻版讲解。
+      const timeline=[
+        [0,-1,'走进染坊','留意师傅怎样用花版和防染浆，在蓝布上留下白花。'],
+        [24.60,-1,'润布','先整理布面，为铺平花版做准备。'],
+        [35.24,1],
+        [57.24,1,'晾浆','让防染浆干透，浸染时才能护住花纹。'],
+        [68.56,1,'上架','将上好浆的布展开、上架，为浸染做准备。'],
+        [83.16,1,'浸湿','先用清水把布浸湿。'],
+        [94.40,2],
+        [98.36,2,'出缸氧化','刚出缸的布偏黄绿，接触空气后，蓝色慢慢显现。'],
+        [111.28,2,'反复浸染','反复入缸、出缸、氧化，蓝色就会一层层加深。'],
+        [130.24,2,'摊晒氧化','摊开花布，让它充分接触空气。'],
+        [163.28,3,'准备除灰','先抖松布上的灰浆，再动手刮。'],
+        [173.88,3],[184.88,4],[191.32,5],
+        [207.44,-1,'欣赏成品','看一看，哪些地方染成了蓝色，哪些地方留下了白色？']
+      ];
+      let cue=-1, pending=false, suspended=false;
+      const show=(i,title,body)=>{
+        buttons.forEach((b,k)=>{b.classList.toggle('on',k===i); if(k===i)b.classList.add('done');});
+        det.innerHTML='<b>'+(title||CRAFT[i][0])+'</b>　'+(body||CRAFT[i][1]);
+      };
+      function sync(){
+        if(!Demo.enabled || !root.closest('.slide.on')) return;
+        const n=timeline.reduce((k,line,i)=>video.currentTime>=line[0]?i:k,0);
+        if(cue===n) return;
+        cue=n; show(...timeline[n].slice(1)); blank.classList.toggle('show',video.currentTime>=207.44);
+      }
+      function play(){
+        pending=false; video.muted=!window.soundOn;
+        video.play().catch(()=>{ if(video.paused) video.closest('.vid').classList.remove('playing'); });
+      }
+      buttons.forEach((btn,i)=>btn.onclick=()=>{
+        pending=false; video.pause(); cue=-1; show(i);
+      });
+      video.addEventListener('timeupdate',()=>{ if(!video.paused) sync(); });
+      video.addEventListener('seeked',sync);
+      video.addEventListener('play',()=>{ pending=suspended=false; sync(); });
+      root._guide={
+        media:true,
+        start(){ cue=-1; pending=Demo.enabled; if(video.ended) video.currentTime=0; sync(); },
+        tick(){
+          if(suspended){ suspended=false; play(); }
+          else if(pending && video.src) play();
+        },
+        suspend(){
+          if(!video.paused && !video.ended){ suspended=true; video.pause(); }
+        },
+        mode(on){ suspended=false; pending=on; if(on){cue=-1;sync();} else video.pause(); },
+        leave(){ pending=suspended=false; video.pause(); }
+      };
     },
     sort(root){
       const ITEMS = [['坚持手工刻版、刮浆、靛蓝浸染的核心技艺','z'],['资助非遗传承人，带徒授艺','z'],['制定法律保护非遗','z'],['设计开发蓝印花布文创产品','c'],['把家乡泥塑转译成蓝白新纹样','c'],['用蓝印花布布置艺术节展区','c']];
@@ -71,46 +148,166 @@ window.Mods = (function(){
       build();
     },
     clay(root){
+      tour(root,timed($$(root,'.reveal'),3000,5300));
       const pick = ()=>{ G().onPick = k=>{ if(/^clay/.test(k)){ G().close(k); return true; } }; }; pick(); root._enter = pick;
       root.addEventListener('click', ()=>{ if(!root._done && $$(root,'.reveal.open').length===3){ root._done = 1; ok(root, '造型夸张、纹样繁复、色彩浓烈——接下来，给它做减法！'); } });
     },
     trans(root){
-      const sl = $(root, '.slider'), ticks = $$(root, '.ticks span'), det = $(root, '.trans-detail');
-      const set = v=>{ G().trans(v); const i = Math.round(v); ticks.forEach((t,k)=>t.classList.toggle('on', k===i)); det.innerHTML = `<b>${TR[i][0]}</b>　${TR[i][1]}`; if(v>=3.98 && !root._done){ root._done = 1; ok(root, '抓轮廓 → 去细节 → 变平面 → 蓝白，转译完成！'); } };
-      sl.oninput = ()=>set(+sl.value);
-      ticks.forEach((t,k)=>{ t.style.cursor = 'pointer'; t.onclick = ()=>{ sl.value = k; set(k); }; });
-      let playing = false;
-      $(root, '.trans-play').onclick = async ()=>{ if(playing) return; playing = true; for(let k=0;k<=4;k++){ const from = +sl.value, to = k; const t0 = performance.now();
-          await new Promise(r=>{ const f = now=>{ const t = Math.min(1, (now-t0)/1100); const v = from + (to-from)*t; sl.value = v; set(v); t<1 ? requestAnimationFrame(f) : r(); }; requestAnimationFrame(f); }); await wait(1300); } playing = false; };
-      root._enter = ()=>set(+sl.value); set(0);
+      const sl = $(root,'.slider'), ticks=$$(root,'.ticks span'), det=$(root,'.trans-detail');
+      let elapsed=0, current=-1;
+      const set=v=>{
+        sl.value=v; G().trans(v);
+        const i=Math.round(v);
+        if(i!==current){
+          current=i;
+          ticks.forEach((t,k)=>t.classList.toggle('on',k===i));
+          det.innerHTML='<b>'+TR[i][0]+'</b>　'+TR[i][1];
+        }
+        if(v>=4 && !root._done){ root._done=1; ok(root,'抓轮廓 → 去细节 → 变平面 → 蓝白，转译完成！'); }
+      };
+      function seek(v){
+        set(v);
+        // 从老师选定的位置继续，不跳回之前的画面。
+        elapsed=Math.floor(v)*2600+(v%1?1500+1100*(v%1):0);
+      }
+      sl.oninput=()=>seek(+sl.value);
+      ticks.forEach((t,k)=>{ t.style.cursor='pointer'; t.onclick=()=>seek(k); });
+      $(root,'.trans-play').onclick=()=>Demo.replay();
+      root._guide={
+        start(){ if(Demo.enabled) seek(0); else seek(+sl.value); },
+        tick(dt){
+          elapsed+=dt;
+          const v=Math.min(4,Math.floor(elapsed/2600)+Math.max(0,(elapsed%2600-1500)/1100));
+          if(Math.abs(+sl.value-v)>.001 || v===4) set(v);
+          if(v===4) Demo.finish();
+        }
+      };
     },
     zodiac(root){
+      tour(root,[[8000,$(root,'.reveal')]]);
       const zoom = ()=>{ const z = document.getElementById('zoom'); z.querySelector('img').src = AP('zodiac.jpg'); z.style.display = 'flex'; };
       $(root, '.zod-zoom').onclick = zoom;
       const pick = ()=>{ G().onPick = k=>{ if(k==='zodiac'){ zoom(); return true; } }; }; pick(); root._enter = pick;
     },
     dye(root){
-      const S = G().sim; if(!S) return;
-      const rows = $$(root, '.dyeflow .row'); let step = 0;
-      const setStep = n=>{ step = n; S.board(n<=1); S.phase(n>=3 ? 3 : 0); rows.forEach((r,i)=>{ r.classList.toggle('on', i===n); r.classList.toggle('done', i<n); }); G().tool = n===1 ? 'A' : n===3 ? 'B' : null;
-        if(n===1) showHint('在桌上的白布上按住拖动，刮上防染浆'); if(n===3) showHint('按住拖动，刮掉灰浆，露出白色花纹'); };
-      const meters = $$(root, '.meter i'); let dips = 0;
-      const upd = which=>{ const c = S.coverage(which); const m = which==='A' ? meters[0] : meters[1]; m.style.width = Math.min(100, c*100/.85)+'%'; return c; };
-      G().onPaint = which=>{ const c = upd(which); if(which==='A' && step===1 && c>.85){ S.fill('A'); upd('A'); setStep(2); showHint('浆刮好了！点击“浸入染缸”'); }
-        if(which==='B' && step===3 && c>.85){ S.fill('B'); upd('B'); setStep(4); showHint('白花出来了！挂上晾布架吧'); } };
-      $$(root, '.pat-btns .btn').forEach(b=>b.onclick = ()=>{ if(step>1) return showHint('已经开始刮浆了，可以“再染一块”换花版'); $$(root,'.pat-btns .btn').forEach(x=>x.classList.toggle('on', x===b)); S.pattern(b.dataset.p); setStep(1); });
-      $(root, '.quick-a').onclick = ()=>{ if(step>1) return; if(step===0) setStep(1); S.fill('A'); upd('A'); setStep(2); };
-      const dipBtn = $(root, '.dip-btn');
-      dipBtn.onclick = async ()=>{ if(step<2) return showHint('先选花版、刮好防染浆'); if(step>2 || S.state.busy) return; G().view('workshop'); dipBtn.disabled = true; G().tool = null;
-        const n = await S.dip(); dips = n; $$(root,'.dips i').forEach((d,i)=>d.style.background = i<n ? ['#8fb0cc','#5f86b2','#3a5f92','#243f73','#16295a'][i] : 'transparent');
-        G().view('bench'); dipBtn.disabled = false;
-        if(n===1) showHint('出缸时偏黄绿，接触空气氧化后才变蓝。再浸几次颜色会更深');
-        if(n>=3){ dipBtn.textContent = n>=5 ? '已到最深' : '再浸一次'; if(n>=5) dipBtn.disabled = true; if(step===2){ setStep(3); } } };
-      $(root, '.quick-b').onclick = ()=>{ if(step!==3) return showHint(step<3 ? '至少浸染三次后再除灰' : ''); S.fill('B'); upd('B'); setStep(4); };
-      $(root, '.hang-btn').onclick = async ()=>{ if(step!==4) return; G().view('rack'); await S.hang(); ok(root, '一块属于你的蓝印花布完成了！'); setStep(5); };
-      $(root, '.again-btn').onclick = ()=>{ S.reset(); dips = 0; $$(root,'.dips i').forEach(d=>d.style.background = 'transparent'); meters.forEach(m=>m.style.width = 0); dipBtn.textContent = '浸入染缸'; dipBtn.disabled = false; G().view('bench'); setStep(1); };
-      const pick = ()=>{ G().onPick = k=>{ if(k==='practice'){ const z = document.getElementById('zoom'); z.querySelector('img').src = AP('practice.jpg'); z.style.display = 'flex'; return true; } }; };
-      pick(); root._enter = ()=>{ pick(); setStep(step); }; S.reset(); setStep(1);
+      const g=G(), S=g.sim;
+      if(!S) return;
+      const rows=$$(root,'.dyeflow .row'), meters=$$(root,'.meter i');
+      const pats=$$(root,'.pat-btns button'), quickA=$(root,'.quick-a'), quickB=$(root,'.quick-b');
+      const dip=$(root,'.dip-btn'), hang=$(root,'.hang-btn'), note=$(root,'.dye-note');
+      const track=$(root,'.dip-track'), bars=$$(track,'i'), pct=$(root,'.dip-pct'), status=$(root,'.dip-status');
+      let step, elapsed, moving, painting, autoHeld, settle, from;
+      const progress = (fraction=0, label='连续浸染 3 次')=>{
+        const value = Math.floor(fraction*100);
+        if(status.textContent!==label) status.textContent=label;
+        if(pct.textContent!==value+'%'){
+          pct.textContent=value+'%'; track.setAttribute('aria-valuenow',value);
+        }
+        bars.forEach((b,i)=>b.style.setProperty('--fill',Math.max(0,Math.min(1,fraction*3-i))));
+      };
+      const display=()=>{
+        const run=Demo.enabled && !Demo.paused;
+        quickA.disabled=step!==1; quickB.disabled=step!==3;
+        dip.disabled=step!==2 || moving; hang.disabled=step!==4 || moving;
+        dip.textContent=step>2 ? '浸染完成' : step===2 && moving ? (Demo.paused?'已暂停':'浸染中') : '连续浸染';
+        hang.textContent=step===5 ? '晾晒完成' : step===4 && moving ? '悬挂中' : '挂上晾布架';
+        pats.forEach(b=>{ b.disabled=step>1 && step<5; b.setAttribute('aria-pressed',String(b.classList.contains('on'))); });
+        const cues=run
+          ? ['','即将自动刮浆，可先换花版','连续浸染三次，观察颜色变化','正在除灰，留意白色花纹','将花布挂到晾布架上']
+          : ['','在布面上按住拖动，刮上防染浆','点“连续浸染”，一次完成三轮','在布面上按住拖动，刮去灰浆','点“挂上晾布架”查看成品'];
+        note.textContent=step===5 ? '蓝印花布完成了，可换花版再试' :
+          painting ? '松开后可继续拖动或一键完成' :
+          Demo.paused ? '演示已暂停，点右下角“继续”' :
+          moving && step===2 ? '出缸后，布面接触空气逐渐变蓝' :
+          moving ? '正在悬挂花布' : cues[step];
+      };
+      function stage(n){
+        step=n; moving=false; elapsed=0; from=0;
+        S.board(n<=1); S.phase(n>=3 ? 3 : 0);
+        rows.forEach((r,i)=>{
+          r.classList.toggle('on',i===n); r.classList.toggle('done',i<n);
+          if(i===n) r.setAttribute('aria-current','step'); else r.removeAttribute('aria-current');
+        });
+        g.tool=n===1?'A':n===3?'B':null;
+        settle=n===1?2600:n===3?650:n===2?520:850;
+        Demo.refresh();
+      }
+      function reset(){
+        painting=autoHeld=false; g.reset(); S.reset(); g.view('bench');
+        meters.forEach(m=>m.style.width='0%'); progress(); stage(1);
+        g.onPaintStart=()=>{
+          painting=true; autoHeld=autoHeld || (Demo.enabled && !Demo.paused);
+          if(autoHeld) Demo.pause();
+          display();
+        };
+        g.onPaint=which=>{
+          if(!painting) return;
+          painting=false;
+          const coverage=S.coverage(which);
+          from=Math.min(1,coverage/.85); elapsed=0; settle=0;
+          meters[which==='A'?0:1].style.width=(from*100)+'%';
+          if(from>=1) fill(which); else display();
+        };
+      }
+      function fill(which){
+        S.fill(which);
+        meters[which==='A'?0:1].style.width='100%';
+        stage(which==='A'?2:4);
+        if(autoHeld){ autoHeld=false; Demo.pause(false); }
+      }
+      function startMove(){
+        if(moving || (step!==2 && step!==4)) return;
+        moving=true; elapsed=0; g.tool=null;
+        if(step===2){ g.view('vat'); S.dipFrame(0); progress(0,'第 1 / 3 次 · 移向染缸'); }
+        else { g.view('rack'); S.hangFrame(0); }
+        Demo.pause(false); Demo.refresh();
+      }
+      function update(dt,automatic){
+        if(painting || step===5) return;
+        elapsed+=dt;
+        if(!moving){
+          if(!automatic || elapsed<settle) return;
+          if(step===1 || step===3){
+            const which=step===1?'A':'B';
+            const t=Math.min(1,(elapsed-settle)/1400);
+            if(t===1){ fill(which); return; }
+            if(step===1 && note.textContent!=='正在刮浆，镂空处留下防染浆') note.textContent='正在刮浆，镂空处留下防染浆';
+            S.sweep(which,t);
+            meters[step===1?0:1].style.width=((from+(1-from)*t)*100)+'%';
+            return;
+          }
+          startMove();
+        }
+        if(step===2){
+          const frame=S.dipFrame(Math.min(elapsed,S.dipDuration));
+          progress(frame.progress,'第 '+frame.round+' / 3 次 · '+frame.action);
+          if(elapsed>=S.dipDuration){
+            progress(1,'3 / 3 次完成 · 靛蓝'); g.view('bench'); stage(3);
+          }
+        }else if(step===4){
+          const t=Math.min(elapsed/1350,1); S.hangFrame(t);
+          if(t===1){ stage(5); Demo.finish(); ok(root,'蓝印花布完成了！'); }
+        }
+      }
+      pats.forEach(b=>b.onclick=()=>{
+        if(step>1 && step<5) return;
+        pats.forEach(x=>x.classList.toggle('on',x===b));
+        S.pattern(b.dataset.p);
+        if(step===5) Demo.reset();
+        reset(); settle=1400;
+      });
+      quickA.onclick=()=>{ if(step===1) fill('A'); };
+      quickB.onclick=()=>{ if(step===3) fill('B'); };
+      dip.onclick=hang.onclick=startMove;
+      $(root,'.again-btn').onclick=()=>{ Demo.reset(); reset(); };
+      const photo=()=>{ const z=document.getElementById('zoom'); z.querySelector('img').src=AP('practice.jpg'); z.style.display='flex'; };
+      $(root,'.practice-photo').onclick=photo;
+      root._enter=()=>{ g.onPick=k=>{ if(k==='practice'){ photo(); return true; } }; };
+      root._enter();
+      root._guide={
+        start:reset, tick:update, sync:display, get running(){ return moving; },
+        leave(){ g.reset(); if(step<5) S.reset(); }
+      };
     },
     curate(root){
       const C = G().curate; if(!C) return;
@@ -134,6 +331,7 @@ window.Mods = (function(){
           msg.innerHTML = `你的自评：<b style="color:var(--ind);font-size:18px">${'★'.repeat(stars)}</b>（${stars} / 9）　${stars>=8 ? '优秀的小策展人！' : stars>=6 ? '很不错，继续把非遗带进生活。' : '下次策展，期待你更投入！'}`; if(stars>=8) ok(root, '优秀的小策展人！'); } }));
     },
     figure(root){
+      tour(root,timed($$(root,'[data-f]'),900,4800));
       const fig = $(root, '.fig'); $$(root, '[data-f]').forEach(b=>b.onclick = ()=>{ $$(root,'[data-f]').forEach(x=>x.classList.toggle('on', x===b)); fig.classList.remove('blue','neg'); if(b.dataset.f) fig.classList.add(b.dataset.f); });
     }
   };

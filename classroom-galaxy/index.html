@@ -1,11 +1,15 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-lesson="classroom-galaxy">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>让教室成为微光汇聚的星河 · 3D 互动课件</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=seal-2">
+<link rel="stylesheet" href="css/type.css">
+<link rel="stylesheet" href="css/edits.css">
+<link rel="stylesheet" href="css/mobile.css">
+<link rel="stylesheet" href="css/reel.css">
 </head>
 <body>
 <canvas id="gl"></canvas>
@@ -17,7 +21,7 @@
   <!-- 01 封面 -->
   <section class="slide" data-title="封面 · 让教室成为微光汇聚的星河" data-m="0" data-view="cover" data-mod="cover">
     <div class="cover" data-root="cover">
-      <div class="badge rv">渭滨一校 · 中学部 · 八六班</div>
+      <div class="badge rv">渭滨一校 · 中学部 · 星辰六班</div>
       <h1 class="title fx-split">让教室成为<br>微光汇聚的星河</h1>
       <p class="sub rv">—— 守好一间教室的实践与感悟</p>
       <p class="who rv">班主任 &nbsp;王晓薇</p>
@@ -52,9 +56,11 @@
         <p>看见个体的<b>微光</b>，接纳彼此的<b>不同</b>，<br>最终汇聚成<b>集体向上的力量</b>。</p>
         <p class="dim">点亮夜空中的三颗星 ↗</p>
       </div>
-      <div class="star-tag" data-k="0"><i></i><b>看见</b>每一个</div>
-      <div class="star-tag" data-k="1"><i></i><b>善待</b>每一个</div>
-      <div class="star-tag" data-k="2"><i></i><b>成就</b>每一个</div>
+      <div class="sky-tags">
+        <button class="star-tag" data-k="0"><i></i><span><b>看见</b>每一个</span></button>
+        <button class="star-tag" data-k="1"><i></i><span><b>善待</b>每一个</span></button>
+        <button class="star-tag" data-k="2"><i></i><span><b>成就</b>每一个</span></button>
+      </div>
       <nav class="chapters rv">
         <button data-goto="3"><em>一</em><b>点亮微光</b><span>在细碎坚守里涵养秩序底色</span></button>
         <button data-goto="6"><em>二</em><b>看见微光</b><span>让每一颗星都有属于自己的光</span></button>
@@ -76,7 +82,7 @@
           <button data-c="board"><i>②</i>看黑板<small>擦没擦净</small></button>
           <button data-c="tools"><i>③</i>看工具<small>摆没摆齐</small></button>
         </div>
-        <p class="task" data-task>依次点 ①②③：镜头会走到地面、黑板、墙角，再点画面里<b>金色光圈</b>，把那里整理好。</p>
+        <p class="task" data-task aria-live="polite">依次点 ①②③：镜头会走到地面、黑板、墙角，再点画面里的<b>金色星星</b>，把那里整理好。</p>
         <p class="dim small">我希望每一位科任老师推门进来，眼前是清爽舒心的环境；孩子们一天六七个小时在这里学习生活，也能拥有干净舒服的空间。</p>
       </div>
     </div>
@@ -88,7 +94,7 @@
       <div class="panel side rv">
         <div class="kicker">“十大好习惯” · 干净整洁善整理</div>
         <h2 class="h2">离座四步 · “四子管理”</h2>
-        <p>放学铃响，教室乱成这样。离开教室前，孩子们要做四件事：</p>
+        <p>离开教室前，孩子们要做四件事：</p>
         <div class="four">
           <button data-k="books"><b>摆本子</b><small>下节课用书摆到桌角</small></button>
           <button data-k="desks"><b>正桌子</b><small>桌子摆正</small></button>
@@ -110,11 +116,11 @@
         <h2 class="h2">结束时人最松弛</h2>
         <p class="big">松弛下来还能守住边界，<b>那才叫习惯</b>。</p>
         <div class="timeline">
-          <input type="range" min="0" max="2" step="1" value="0" data-r>
+          <input type="range" min="0" max="2" step="1" value="0" data-r aria-label="交接阶段">
           <div class="ticks"><span>七年级</span><span>交给值日班长</span><span>八年级</span></div>
         </div>
         <div class="stage-text" data-t></div>
-        <div class="reveal gm"><span class="q-mark">点开 · 顾明远先生说</span><div class="ans">“制度是骨架，文化才是魂。”<small>四子喊了一年多，制度长成文化，催生的正是“无需外部提醒的自觉”。</small></div></div>
+        <div class="reveal gm"><button class="q-mark" aria-expanded="false">一句名言</button><div class="ans">“制度是骨架，文化才是魂。”<small>四子喊了一年多，制度长成文化，催生的正是“无需外部提醒的自觉”。</small></div></div>
       </div>
       <div class="bubbles" data-bub></div>
     </div>
@@ -136,7 +142,6 @@
           <button data-s="保持热爱">保持热爱</button><button data-s="勇往直前">勇往直前</button><button data-s="全力以赴">全力以赴</button>
         </div>
       </div>
-      <div class="quote-float bottom rv">环境会熏陶人，一间教室，本身也在说话</div>
     </div>
   </section>
 
@@ -151,7 +156,7 @@
           <button data-sc="teachers">💐 教师节那天</button>
         </div>
         <div class="tab-body" data-b="birthday"><p>班里每一位同学过生日，我都会制作一张<b>电子生日海报</b>，提前设置为电子白板的屏保。第二天清晨白板亮起，全班一起见证属于这个孩子小小的仪式。</p><p class="dim">教室里除了分数和知识，还应当有善意与温柔。</p></div>
-        <div class="tab-body" data-b="teachers" hidden><p>教师节那天，打开白板准备上课，映入眼帘的是五个大字：<b>“教师节快乐。”</b>我愣了一下，心里都是暖暖的。</p><p>“渭一土话”——<b>“美好关系的建立，是教育发生的前提。”</b></p><p class="dim">你怎么做，孩子都看着；看得久了，他自己就会了。这就是“育德即育师”：育人，也在育己。</p></div>
+        <div class="tab-body" data-b="teachers" hidden><p>教师节那天，打开白板准备上课，映入眼帘的是五个大字：<b>“教师节快乐。”</b>我愣了一下，心里都是暖暖的。</p><p><b>“美好关系的建立，是教育发生的前提。”</b></p><p class="dim">你怎么做，孩子都看着；看得久了，他自己就会了。这就是“育德即育师”：育人，也在育己。</p></div>
       </div>
     </div>
   </section>
@@ -177,16 +182,16 @@
   </section>
 
   <!-- 10 打开教室 -->
-  <section class="slide" data-title="把教室打开 · 十二颗星" data-m="3" data-view="terrace" data-mod="open">
+  <section class="slide" data-title="把教室的门打开 · 十二颗星" data-m="3" data-view="terrace" data-mod="open">
     <div data-root="open">
       <div class="panel top-left rv">
         <div class="kicker">放手去做 · 收获快乐 · 看见成长</div>
-        <h2 class="h2">把教室的边界打开</h2>
+        <h2 class="h2">把教室的门打开</h2>
         <p>让孩子们在共同做事的过程中，看见同伴的长处，懂得欣赏别人，互相扶持，彼此成就。</p>
         <p class="dim">校园上空的每一颗星，都是一次“亮一下”的机会——点开看看。</p>
       </div>
       <div class="orbit" data-orbit></div>
-      <div class="photo-pop" data-pop hidden><img alt=""><b></b><button>×</button></div>
+      <div class="photo-pop" data-pop hidden><img alt=""><b></b><button aria-label="关闭活动">×</button></div>
     </div>
   </section>
 
@@ -200,7 +205,7 @@
         <p data-gt="museum">在博物院研学，孩子们紧跟讲解员，认真聆听，随手记下笔记。</p>
         <p data-gt="wheat" hidden>麦田当中，顶着烈日俯身割麦，没有一个人叫苦抱怨。亲身劳作，才真切读懂<b>一粥一饭来之不易</b>。</p>
       </div>
-      <div class="film" data-film></div>
+      <div class="film reel scroll" data-film role="region" aria-label="研学照片"></div>
     </div>
   </section>
 
@@ -231,12 +236,12 @@
         <button class="btn-glow sm" data-act="beam">✦ 把好消息送回每一个家</button>
         <p class="dim small">好习惯，更多是被看见、被鼓励出来，而不是一味训斥出来。</p>
         <div class="flip4">
-          <div class="fc"><b>尊重</b><span>不放纵</span></div><div class="fc"><b>放开</b><span>不无序</span></div>
-          <div class="fc"><b>包容</b><span>有底线</span></div><div class="fc"><b>灵动</b><span>有规矩</span></div>
+          <button class="fc" aria-pressed="false"><b>尊重</b><span>不放纵</span></button><button class="fc" aria-pressed="false"><b>放开</b><span>不无序</span></button>
+          <button class="fc" aria-pressed="false"><b>包容</b><span>有底线</span></button><button class="fc" aria-pressed="false"><b>灵动</b><span>有规矩</span></button>
         </div>
         <p class="goal">当孩子从 <b>“被看见”</b> 走向 <b>“被需要”</b>，教育就已经成功了一半。</p>
       </div>
-      <div class="phones" data-phones></div>
+      <div class="phones reel scroll" data-phones role="region" aria-label="家长消息"></div>
     </div>
   </section>
 
@@ -254,7 +259,6 @@
         <button data-f="1"><i>Feeling</i><b>💬 说感受</b><span>这件事导致孩子心情不好、情绪低落</span></button>
         <button data-f="2"><i>Finding</i><b>🔍 说办法</b><span>鞠躬道歉，写情况说明书，承诺不再相互叫外号</span></button>
         <button data-f="3"><i>Future</i><b>🎯 说期许</b><span>后续我们都多关注孩子的状态，不要因此影响他的学习和生活</span></button>
-        <svg class="f4-lines" viewBox="0 0 1600 900"><polyline points="" /></svg>
       </div>
       <div class="msgs" data-msgs hidden>
         <img class="ph" src="assets/msg-1.jpg" alt="老师回复"><img class="ph" src="assets/msg-thanks.jpg" alt="家长感谢">
@@ -285,7 +289,7 @@
       <h2 class="end-big fx-split">小事做久了成习惯，<br>习惯久了就是品格。</h2>
       <div class="two-col rv"><div><b>做人</b>心里装得下别人</div><div><b>做事</b>有始有终、不将就</div></div>
       <p class="rv">希望每一个孩子既能点亮自己，也能温暖集体。</p>
-      <div class="seal rv"><i>本分</i><span>守好这一间教室，便是我作为一名普通班主任的本分。<br>守住了，孩子们该有的模样，终会慢慢生长出来。</span></div>
+      <div class="seal rv"><i><b>本</b><b>分</b></i><span>守好这一间教室，便是我作为一名普通班主任的本分。<br>守住了，孩子们该有的模样，终会慢慢生长出来。</span></div>
       <p class="thanks rv">把小事一天一天做下去 · 谢谢大家</p>
     </div>
   </section>
@@ -305,8 +309,10 @@
 <div id="menu"><div class="box"><h3>课件目录</h3><div class="grid"></div></div></div>
 <div id="zoom"><img alt=""></div>
 
+<script src="js/type.js"></script>
 <script src="js/three.min.js"></script>
 <script src="js/galaxy.js"></script>
+<script src="js/reel.js"></script>
 <script src="js/mods.js"></script>
 <script src="js/app.js"></script>
 </body>

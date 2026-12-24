@@ -264,13 +264,13 @@ window.AP = n => (window.ASSETS && window.ASSETS[n]) || ('assets/' + n);
   simMesh.castShadow = true; simMesh.receiveShadow = true;
   const simG = new T.Group(); scene.add(simG); simG.add(simMesh);
   const SIM_HOME = V(-2.2, .945, ZF); const simBase = simGeo.attributes.position.array.slice();
-  function homeSim(){ simG.position.copy(SIM_HOME); simG.rotation.set(-Math.PI/2, 0, 0); setDrape(0); }
+  function homeSim(){ simG.scale.setScalar(1); simG.position.copy(SIM_HOME); simG.rotation.set(-Math.PI/2, 0, 0); setDrape(0); }
   function setDrape(k){ const p = simGeo.attributes.position; for(let i=0;i<p.count;i++){ const x = simBase[i*3], y = simBase[i*3+1]; p.setZ(i, k * (-.15*(1-Math.cos((y/1.25+.5)*Math.PI)) )); } p.needsUpdate = true; simGeo.computeVertexNormals(); }
   homeSim();
-  const sim = { dye:0, ox:1, pastePhase:0, scrapeDone:0, removeDone:0, pattern:null, busy:false, board:true };
+  const sim = { dye:0, ox:1, pastePhase:0, pattern:null, busy:false, board:true };
   // 靛蓝颜色：浸染次数越多越深；出缸时偏黄绿，在空气中氧化成蓝
-  const DYE = ['#ede6d6', '#8fb0cc', '#5f86b2', '#3a5f92', '#243f73', '#16295a'];
-  const GREEN = ['#ede6d6', '#a9b778', '#8aa262', '#6a8a57', '#4f7356', '#3b5c55'];
+  const DYE = ['#ede6d6', '#8fb0cc', '#3a5f92', '#16295a'];
+  const GREEN = ['#ede6d6', '#a9b778', '#6a8a57', '#3b5c55'];
   function mix(a, b, t){ const pa = parseInt(a.slice(1),16), pb = parseInt(b.slice(1),16); const c = [16,8,0].map(s=>Math.round(lerp((pa>>s)&255, (pb>>s)&255, t))); return `rgb(${c})`; }
   function stencilFrom(img, invert){ const g = stencil.getContext('2d'); g.clearRect(0,0,CS,CS);
     const tmp = C(), tg = tmp.getContext('2d'); const s = Math.min(img.width, img.height); tg.drawImage(img, (img.width-s)/2, (img.height-s)/2, s, s, 0, 0, CS, CS);
@@ -284,7 +284,7 @@ window.AP = n => (window.ASSETS && window.ASSETS[n]) || ('assets/' + n);
     const pg = paste.getContext('2d'); pg.globalCompositeOperation = 'source-over'; pg.clearRect(0,0,CS,CS); pg.drawImage(stencil,0,0); pg.globalCompositeOperation = 'destination-in'; pg.drawImage(scrapeA,0,0);
     // 除灰后露出的白：浆 ∩ 除灰区域
     const wg = work.getContext('2d');
-    if(sim.removeDone || sim.pastePhase>=3){ wg.globalCompositeOperation = 'source-over'; wg.clearRect(0,0,CS,CS); wg.drawImage(paste,0,0); wg.globalCompositeOperation = 'destination-in'; wg.drawImage(scrapeB,0,0); wg.globalCompositeOperation = 'source-in'; wg.fillStyle = '#f3efe4'; wg.fillRect(0,0,CS,CS); }
+    if(sim.pastePhase>=3){ wg.globalCompositeOperation = 'source-over'; wg.clearRect(0,0,CS,CS); wg.drawImage(paste,0,0); wg.globalCompositeOperation = 'destination-in'; wg.drawImage(scrapeB,0,0); wg.globalCompositeOperation = 'source-in'; wg.fillStyle = '#f3efe4'; wg.fillRect(0,0,CS,CS); }
     // 浆层：去掉除灰部分
     if(sim.pastePhase>=3){ pg.globalCompositeOperation = 'destination-out'; pg.drawImage(scrapeB,0,0); }
     pg.globalCompositeOperation = 'source-in'; pg.fillStyle = dyed ? mix('#c2b088', '#7f8ba0', Math.min(1, sim.dye/3)) : '#bfa874'; pg.fillRect(0,0,CS,CS);
@@ -293,10 +293,16 @@ window.AP = n => (window.ASSETS && window.ASSETS[n]) || ('assets/' + n);
     if(sim.board){ const bg = board.getContext('2d'); bg.globalCompositeOperation = 'source-over'; bg.drawImage(boardPaper,0,0); bg.globalCompositeOperation = 'destination-out'; bg.drawImage(stencil,0,0); cg.drawImage(board,0,0); }
     clothTex.needsUpdate = true;
   }
-  function resetSim(){ [scrapeA, scrapeB].forEach(c=>c.getContext('2d').clearRect(0,0,CS,CS)); Object.assign(sim, {dye:0, ox:1, pastePhase:0, scrapeDone:0, removeDone:0, board:true}); homeSim(); render(); }
+  function resetSim(){ [scrapeA, scrapeB].forEach(c=>c.getContext('2d').clearRect(0,0,CS,CS)); Object.assign(sim, {busy:false, dye:0, ox:1, pastePhase:0, board:true}); homeSim(); render(); }
   const PATTERNS = { fish:['fish.jpg', false], shou:['fangjin.jpg', false], clay:['clay-blue.jpg', true] };
+  // 一次运布，三轮浸染。显示、颜色、布料位置共用同一时间轴。
+  const OVER = V(vat.position.x, 2.18, vat.position.z);
+  const UNDER = V(vat.position.x, .46, vat.position.z);
+  const RACK = V(0, 3.5-1.25/2, ZF-4.55);
+  const TRAVEL = 720, CYCLE = 1860, ROUNDS = DYE.length-1;
+  const DIP_MS = TRAVEL*2 + CYCLE*ROUNDS;
   API.sim = {
-    pattern(k){ const [img, inv] = PATTERNS[k]; sim.pattern = k; tex(img, t=>{ stencilFrom(t.image, inv); render(); }); },
+    pattern(k){ const [img, inv] = PATTERNS[k]; sim.pattern = k; tex(img, t=>{ if(sim.pattern===k){ stencilFrom(t.image, inv); render(); } }); },
     reset: resetSim,
     phase(n){ sim.pastePhase = n; render(); },
     board(on){ sim.board = on; render(); },
@@ -304,20 +310,49 @@ window.AP = n => (window.ASSETS && window.ASSETS[n]) || ('assets/' + n);
     stroke(which, u, v, pu, pv){ const g = (which==='A' ? scrapeA : scrapeB).getContext('2d'); g.strokeStyle = '#fff'; g.lineCap = 'round'; g.lineWidth = 150; g.beginPath(); g.moveTo(pu*CS, (1-pv)*CS); g.lineTo(u*CS, (1-v)*CS); g.stroke(); render(); },
     fill(which){ const g = (which==='A' ? scrapeA : scrapeB).getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0,0,CS,CS); render(); },
     coverage(which){ const g = (which==='A' ? scrapeA : scrapeB).getContext('2d'); const d = g.getImageData(0,0,CS,CS).data; let n = 0, s = 0; for(let i=3;i<d.length;i+=4*97){ s++; if(d[i]>0) n++; } return n/s; },
-    async dip(){ if(sim.busy) return; sim.busy = true; const p0 = simG.position.clone(), r0 = simG.rotation.x;
-      const over = V(vat.position.x, 2.3, vat.position.z), inV = V(vat.position.x, .55, vat.position.z);
-      await anim(1300, t=>{ const k = ease(t); simG.position.lerpVectors(p0, over, k); simG.position.y += Math.sin(k*Math.PI)*.4; simG.rotation.x = lerp(r0, 0, k); setDrape(k); });
-      await anim(1100, t=>{ simG.position.lerpVectors(over, inV, ease(t)); });
-      sim.dye = Math.min(5, sim.dye+1); sim.ox = 0; render();
-      await new Promise(r=>setTimeout(r, 700));
-      await anim(1200, t=>{ simG.position.lerpVectors(inV, over, ease(t)); });
-      // 出缸：黄绿色在空气中慢慢氧化为蓝色
-      await anim(2600, t=>{ sim.ox = t; render(); simG.rotation.y = Math.sin(t*Math.PI*2)*.15; });
-      await anim(1300, t=>{ const k = ease(t); simG.position.lerpVectors(over, SIM_HOME, k); simG.rotation.x = lerp(0, -Math.PI/2, k); simG.rotation.y = 0; setDrape(1-k); });
-      homeSim(); sim.busy = false; return sim.dye; },
-    async hang(){ const p0 = simG.position.clone(); const to = V(0, 3.45, ZF-4.55);
-      await anim(1600, t=>{ const k = ease(t); simG.position.lerpVectors(p0, to, k); simG.rotation.x = lerp(-Math.PI/2, 0, k); setDrape(0); });
-      simG.position.copy(to); simG.position.y -= .62; },
+    sweep(which, t){
+      const g = (which==='A' ? scrapeA : scrapeB).getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0,0,Math.ceil(CS*t),CS); render();
+    },
+    dipDuration:DIP_MS,
+    dipFrame(ms){
+      const elapsed = clamp(ms-TRAVEL, 0, CYCLE*ROUNDS);
+      const round = Math.min(ROUNDS-1, Math.floor(elapsed/CYCLE));
+      const t = elapsed-round*CYCLE;
+      const returning = ms>=DIP_MS-TRAVEL;
+      sim.busy = ms<DIP_MS;
+      let action;
+      if(ms<TRAVEL || returning){
+        const k = ease(clamp((returning ? DIP_MS-ms : ms)/TRAVEL,0,1));
+        simG.position.lerpVectors(SIM_HOME,OVER,k);
+        simG.position.y += .36*Math.sin(k*Math.PI);
+        simG.rotation.set(lerp(-Math.PI/2,0,k),0,0); simG.scale.setScalar(1);
+        setDrape(k); action = returning ? '染成深蓝' : '移向染缸';
+      }else{
+        const depth = ease(clamp(Math.min(t/440, (1050-t)/460),0,1));
+        simG.position.lerpVectors(OVER,UNDER,depth);
+        // 布边向缸内收拢，提起后重新舒展。
+        simG.scale.set(1-.36*depth,1-.24*depth,1);
+        simG.rotation.set(0, .09*Math.sin(Math.PI*clamp((t-970)/890,0,1)), 0);
+        setDrape(1);
+        action = t<590 ? '浸入染液' : t<1050 ? '提布出缸' : '氧化变蓝';
+      }
+      const dye = round + (t>=430 ? 1 : 0);
+      const ox = t<430 ? 1 : clamp((t-1020)/690,0,1);
+      if(dye!==sim.dye || ox!==sim.ox){ sim.dye=dye; sim.ox=ox; render(); }
+      if(!sim.busy) homeSim();
+      // 每一格恰好对应一轮，首尾两格还包括运布时间。
+      const start = round ? TRAVEL+round*CYCLE : 0;
+      const end = round===ROUNDS-1 ? DIP_MS : TRAVEL+(round+1)*CYCLE;
+      return {round:round+1, action, progress:(round+clamp((ms-start)/(end-start),0,1))/ROUNDS};
+    },
+    hangFrame(t){
+      const k = ease(t); sim.busy=t<1;
+      simG.position.lerpVectors(SIM_HOME,RACK,k);
+      simG.position.y += .55*Math.sin(k*Math.PI);
+      simG.rotation.set(lerp(-Math.PI/2,0,k),0,0);
+      setDrape(.55*Math.sin(Math.PI*k));
+    },
     state: sim
   };
   API.sim.pattern('fish');
@@ -409,7 +444,7 @@ window.AP = n => (window.ASSETS && window.ASSETS[n]) || ('assets/' + n);
     cover:   {p:V(.6,1.6,8.8),    l:V(-4.2,3.2,-8)},
     hall:    {p:V(0,1.7,4),      l:V(0,2.2,-12)},
     plants:  {p:V(3.6,1.75,ZA-.6),  l:V(-7,1.9,ZA-3.4)},
-    jars:    {p:V(.3,1.8,ZA-.9),  l:V(-4.4,.95,ZA-3.9)},
+    jars:    {p:V(2.45,2.0,ZA-3.48), l:V(-4.4,1.3,ZA-3.48)},
     tech:    {p:V(-4.6,1.75,ZB+.6),   l:V(7,2.0,ZB-2.3)},
     goals:   {p:V(0,1.7,ZB+12),  l:V(0,2.1,ZB-6)},
     works:   {p:V(4.4,1.75,ZC2+1.2), l:V(-7,2.0,ZC2-2.6)},
@@ -419,15 +454,16 @@ window.AP = n => (window.ASSETS && window.ASSETS[n]) || ('assets/' + n);
     trans:   {p:V(-1.8,1.95,ZE-.6),l:V(7,2.3,ZE-3.4)},
     zodiac:  {p:V(-1.4,1.95,ZE-5.4),l:V(7,2.35,ZE-8.4)},
     workshop:{p:V(.4,3.3,ZF+5.4), l:V(.6,.9,ZF-.8)},
-    bench:   {p:V(-2.9,2.5,ZF+1.6), l:V(-2.9,.9,ZF)},
-    rack:    {p:V(0,2.2,ZF+1.5), l:V(0,2.6,ZF-4.6)},
+    bench:   {p:V(-2.83,2.65,ZF+1.8), l:V(-2.83,.9,ZF)},
+    vat:     {p:V(.87,2.52,ZF+4.55), l:V(.87,1.38,ZF+.2)},
+    rack:    {p:V(-1.1,2.64,ZF-.65), l:V(-1.1,2.62,ZF-4.6)},
     curate:  {p:V(0,2.4,Z1+9),   l:V(0,2.7,Z1)},
     finale:  {p:V(0,1.7,-16),    l:V(0,2.3,-62)}
   };
   // 单件作品近看
   const closeOf = {};
-  Object.entries(techPos).forEach(([k,z])=>closeOf[k] = {p:V(3.4,2.1,z), l:V(7,2.2,z)});
-  Object.entries(worksPos).forEach(([k,z])=>closeOf[k] = {p:V(-3.4,2.2,z), l:V(-7,2.3,z)});
+  Object.entries(techPos).forEach(([k,z])=>closeOf[k] = {p:V(3.4,2.1,z-.88), l:V(7,2.2,z-.88)});
+  Object.entries(worksPos).forEach(([k,z])=>closeOf[k] = {p:V(-3.4,2.2,z-.85), l:V(-7,2.3,z-.85)});
   closeOf.songlan = {p:V(-3.4,2.2,ZA-4.2), l:V(-7,2.3,ZA-4.2)}; closeOf.malan = {p:V(-3.6,2.2,ZA-1.4), l:V(-7,2.3,ZA-1.4)}; closeOf.liaolan = {p:V(-3.6,2.2,ZA+1.2), l:V(-7,2.3,ZA+1.2)};
   closeOf.clay1 = {p:V(-3.6,2.3,ZE+3.4), l:V(-7,2.35,ZE+3.4)}; closeOf.clay2 = {p:V(-3.6,2.3,ZE), l:V(-7,2.35,ZE)}; closeOf.clay3 = {p:V(-3.6,2.3,ZE-3.4), l:V(-7,2.35,ZE-3.4)};
   closeOf.zodiac = {p:V(3.0,2.4,ZE-6.2), l:V(7,2.45,ZE-6.2)};
@@ -444,7 +480,7 @@ window.AP = n => (window.ASSETS && window.ASSETS[n]) || ('assets/' + n);
   function hitTest(e, list){ mv.set(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1); ray.setFromCamera(mv, camera); return ray.intersectObjects(list, true); }
   const tipEl = document.getElementById('tip');
   cv.addEventListener('pointerdown', e=>{
-    if(API.tool==='A' || API.tool==='B'){ const h = hitTest(e, [simMesh])[0]; if(h){ drag = {kind:'paint', u:h.uv.x, v:h.uv.y}; API.sim.stroke(API.tool, h.uv.x, h.uv.y, h.uv.x, h.uv.y); cv.setPointerCapture(e.pointerId); return; } }
+    if(API.tool==='A' || API.tool==='B'){ const h = hitTest(e, [simMesh])[0]; if(h){ API.onPaintStart?.(API.tool); drag = {kind:'paint', u:h.uv.x, v:h.uv.y}; API.sim.stroke(API.tool, h.uv.x, h.uv.y, h.uv.x, h.uv.y); cv.setPointerCapture(e.pointerId); return; } }
     if(API.tool==='curate'){ const h = hitTest(e, pieces)[0]; if(h){ let o = h.object; while(o && !pieces.includes(o)) o = o.parent; if(o){ selectPiece(o); const w = hitTest(e, [curWall])[0]; drag = {kind:'piece', o, off: w ? o.position.clone().sub(w.point) : V(0,0,0)}; cv.setPointerCapture(e.pointerId); return; } } else selectPiece(null); }
     drag = {kind:'look', x:e.clientX, y:e.clientY, moved:0}; cv.setPointerCapture(e.pointerId); });
   cv.addEventListener('pointermove', e=>{
@@ -461,7 +497,8 @@ window.AP = n => (window.ASSETS && window.ASSETS[n]) || ('assets/' + n);
   let last = performance.now(); const tmp = new T.Vector3(), dir = new T.Vector3(), up = V(0,1,0), right = new T.Vector3();
   function loop(now){
     requestAnimationFrame(loop);
-    const dt = clamp(now-last, 0, 50); last = Math.max(last, now); const k = 1-Math.pow(.06, dt/1000);
+    const dt = clamp(now-last, 0, 50); last = Math.max(last, now); const closeWork = want===VIEWS.bench || want===VIEWS.vat || want===VIEWS.rack;
+    const k = 1-Math.exp(-(closeWork ? 6 : 2.8)*dt/1000);
     for(let i=anims.length-1;i>=0;i--){ const a = anims[i]; const t = clamp((now-a.t0)/a.ms, 0, 1); a.fn(t); if(t>=1){ anims.splice(i,1); a.r(); } }
     side = lerp(side, sideW, k);
     const far = clamp((cam.p.distanceTo(want.p)-5)/10, 0, 1); tmp.copy(want.p); tmp.x *= 1-far; cam.p.lerp(tmp, k); cam.l.lerp(want.l, k);
@@ -480,7 +517,11 @@ window.AP = n => (window.ASSETS && window.ASSETS[n]) || ('assets/' + n);
     renderer.render(scene, camera);
   }
   requestAnimationFrame(loop);
-  API.reset = ()=>{ API.tool = null; };
+  cv.addEventListener('pointercancel', ()=>{
+    if(drag?.kind==='paint') API.onPaint?.(API.tool);
+    drag=null;
+  });
+  API.reset = ()=>{ drag = null; API.tool = null; API.onPaint = API.onPaintStart = null; };
   API._d = { scene, camera, cam };
   API.ready = true;
 })();

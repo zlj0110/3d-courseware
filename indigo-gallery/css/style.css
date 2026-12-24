@@ -90,15 +90,15 @@ p,li{font:17px/1.9 var(--sans);color:#3b3a37;margin:0 0 10px}
 .steps{display:flex;gap:0;margin:14px 0;counter-reset:s}
 .steps .btn{flex:1;padding:12px 4px;border-right-width:0;font-size:15px}
 .steps .btn:last-child{border-right-width:1px}
-.steps .btn.done{background:rgba(27,42,74,.12)}
+.steps .btn.done:not(.on){background:rgba(27,42,74,.12)}
 
 /* ---------- 视频 ---------- */
 .vid{position:absolute;background:#000;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);border:10px solid #111}
 .vid video{width:100%;height:100%;display:block;object-fit:contain;background:#000}
-.vid .play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:radial-gradient(transparent 30%,rgba(0,0,0,.45))}
+.vid .play{padding:0;border:0;width:100%;height:100%;position:absolute;inset:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:radial-gradient(transparent 30%,rgba(0,0,0,.45))}
 .vid .play span{width:110px;height:110px;border:1px solid rgba(255,255,255,.8);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:34px;padding-left:8px;backdrop-filter:blur(6px);transition:transform .3s}
 .vid .play:hover span{transform:scale(1.08)}
-.vid .play:after{content:"点击播放 · 有声";position:absolute;bottom:28px;color:#fff;font:14px var(--sans);letter-spacing:.4em;opacity:.85}
+.vid .play:after{content:"点击播放";position:absolute;bottom:28px;color:#fff;font:14px var(--sans);letter-spacing:.4em;opacity:.85}
 .vid.playing .play{display:none}
 
 /* ---------- 顶部导览 / 底部导航 ---------- */
@@ -164,17 +164,47 @@ p,li{font:17px/1.9 var(--sans);color:#3b3a37;margin:0 0 10px}
 .vs div{padding:14px;border:1px solid var(--line);font:600 18px var(--serif);color:var(--ind);letter-spacing:.2em}
 .vs div small{display:block;font:12px var(--sans);color:var(--mute);letter-spacing:.3em;margin-bottom:4px}
 .vs i{font-style:normal;color:var(--gold);font-size:22px}
-.dyeflow .row{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-bottom:1px solid var(--line);opacity:.45;transition:opacity .4s}
-.dyeflow .row.on{opacity:1}
-.dyeflow .row.done{opacity:.8}
-.dyeflow .row .k{flex:0 0 34px;height:34px;border:1px solid var(--ind);display:flex;align-items:center;justify-content:center;font:700 15px var(--serif);color:var(--ind)}
-.dyeflow .row.done .k{background:var(--ind);color:#fff}
-.dyeflow .row h5{margin:4px 0 6px;font:700 18px var(--serif);color:var(--ind);letter-spacing:.1em}
-.dyeflow .row p{font-size:14px;line-height:1.7;margin:0 0 8px}
-.meter{height:6px;background:rgba(27,42,74,.12);margin:6px 0 2px}
-.meter i{display:block;height:100%;width:0;background:var(--ind2);transition:width .3s}
-.dips{display:flex;gap:6px;margin:6px 0}
-.dips i{width:30px;height:12px;border:1px solid var(--ind);background:transparent}
+/* 染坊沿用展签排版，三段靛蓝分别记录三轮出缸氧化。 */
+.dye-head,.dye-foot,.dyeflow h5,.dip-info{display:flex;align-items:center;justify-content:space-between}
+.dye-head button,.dye-foot button{border:none;border-bottom:1px solid rgba(36,64,122,.5);padding:4px 0;background:none;color:var(--ind2);font:600 15px var(--sans);letter-spacing:.06em}
+.dye-head button:hover,.dye-foot button:hover{color:var(--ind3)}
+.dye-foot{padding-top:12px;font:15px/1.5 var(--sans);color:var(--ind2)}
+.dye-foot button{white-space:nowrap}
+.dyeflow .row{display:flex;gap:15px;align-items:flex-start;padding:13px 0;border-bottom:1px solid var(--line)}
+.dyeflow .row>div+div{flex:1;min-width:0}
+.dyeflow .row .k{flex:0 0 33px;height:33px;border:1px solid #858c99;display:flex;align-items:center;justify-content:center;font:700 17px var(--serif);color:#596379;transition:background .25s,color .25s}
+.dyeflow .row.on .k{border-color:var(--ind);background:var(--ind);color:#fff;box-shadow:inset 0 -3px #c7a96f}
+.dyeflow .row.done .k{background:#dce3eb;color:var(--ind2);border-color:transparent}
+.dyeflow .row h5{min-height:33px;margin:0 0 5px;font:700 19px var(--serif);color:var(--ind);letter-spacing:.08em}
+.dyeflow .row p{font-size:15px;line-height:1.6;margin:0;color:#494a49}
+.dyeflow .btn.sm{letter-spacing:.07em;padding:9px 13px;font-size:15px}
+.dyeflow .btn:disabled{opacity:1;background:transparent;color:#686e78;border-color:#bcbfc5}
+.dyeflow .pat-btns .on:disabled{background:#dce3eb;border-color:#9babbb;color:var(--ind)}
+.dyeflow .row.on h5 button:enabled{background:var(--ind);color:#fff}
+.dyeflow .row.on h5 button:enabled:hover{background:var(--ind2)}
+.meter{height:5px;background:rgba(27,42,74,.12);margin:9px 0 2px}
+.meter i{display:block;height:100%;width:0;background:var(--ind2)}
+.dip-info{margin:11px 0 7px;color:var(--ind2);font:600 15px/1.4 var(--sans);font-variant-numeric:tabular-nums}
+.dip-pct{font-size:17px;color:var(--ind)}
+.dip-track{display:flex;gap:4px;height:11px;margin-bottom:3px}
+.dip-track i{flex:1;background:#dadde1;position:relative;--tone:#708faf}
+.dip-track i:nth-child(2){--tone:#3a5f92}
+.dip-track i:nth-child(3){--tone:#16295a}
+.dip-track i:before{content:"";position:absolute;inset:0;background:var(--tone);transform:scaleX(var(--fill,0));transform-origin:left}
+.demo-controls{display:flex;gap:0;align-items:center;margin-right:6px}
+#nav .demo-controls button{width:auto;font:600 16px var(--sans);letter-spacing:.05em;padding:0 15px;background:rgba(246,243,236,.96)}
+#nav .demo-controls button:hover{color:var(--ind2);background:white}
+#nav [data-act=auto]{display:flex;gap:10px;align-items:center}
+#nav [data-act=auto] i{display:block;width:33px;height:18px;border-radius:12px;background:#808489;position:relative}
+#nav [data-act=auto] i:before{content:"";position:absolute;left:3px;top:3px;background:white;width:12px;height:12px;border-radius:50%;transition:transform .2s}
+#nav [data-act=auto][aria-checked=true] i{background:var(--ind2)}
+#nav [data-act=auto][aria-checked=true] i:before{transform:translateX(15px)}
+#nav .demo-controls [data-act=pause]{min-width:74px;border-left:0;background:var(--ind);color:white}
+#nav .demo-controls [data-act=pause]:hover{background:var(--ind2);color:white}
+#nav .cnt{background:rgba(246,243,236,.88);line-height:46px}
+#hint{max-width:520px;left:50%;bottom:93px;line-height:1.55}
+#stage:has(.slide[data-mod=dye].on) #hint{left:65%;max-width:740px}
+#gl{touch-action:none}
 .palette{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}
 .palette button{border:1px solid var(--line);background:#fff;padding:5px;font:12px var(--sans);color:#555;transition:all .2s}
 .palette button img{width:100%;height:62px;object-fit:cover;display:block;margin-bottom:4px}

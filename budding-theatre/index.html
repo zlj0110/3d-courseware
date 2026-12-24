@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#19070b">
+<title>演绎经典，让童心在舞台成长 · 萌芽剧场 · 杨红妮</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script>window.asset=name=>'assets/'+name</script>
+</head>
+<body data-page="1">
+<div id="house" aria-hidden="true"><canvas id="venue"></canvas><img id="standin" alt="" hidden></div>
+<div class="grade"></div><div id="veil"></div>
+<header>
+ <img class="school" src="assets/school.png" alt="宝鸡市渭滨第一学校">
+ <div class="actions">
+  <button id="visit" title="剧场全景"><i data-icon="rotate-360"></i><span>看全景</span></button>
+  <button id="scaleBtn" aria-label="调整字号" aria-expanded="false" aria-controls="sizeBox"><i data-icon="text-size"></i><span>字号</span></button>
+  <button id="full" aria-label="全屏" title="全屏"><i data-icon="maximize"></i></button>
+ </div>
+</header>
+<div id="sizeBox" hidden>
+ <div class="pairs"><span>文字大小</span><output id="percent">100%</output><button aria-label="关闭" id="closeFont"><i data-icon="x"></i></button></div>
+ <div class="adjust"><button data-add="-5" aria-label="减小字号"><i data-icon="minus"></i></button><input id="typeSize" type="range" min="100" max="160" step="5" value="100" aria-label="字号"><button data-add="5" aria-label="增大字号"><i data-icon="plus"></i></button></div>
+ <div class="sizes"><button data-val="100">标准</button><button data-val="130">大字</button><button data-val="160">特大</button></div>
+</div>
+<main id="show" aria-label="舞台"></main>
+<aside id="tour" hidden>
+ <button id="leave" class="gold"><i data-icon="arrow-left"></i>返回课件</button>
+ <div class="viewbar">
+  <div id="swipeNote">拖动查看剧场</div>
+  <div class="switches"><button data-seat="-1">左席</button><button data-seat="0">中席</button><button data-seat="1">右席</button><button data-seat="2">近景</button></div>
+  <div class="effects"><button id="swapSet">换景</button><button id="pull">合幕</button><button id="lamp">暗场</button></div>
+ </div>
+</aside>
+<footer>
+ <button id="directory"><i data-icon="layout-list"></i>节目单</button>
+ <div id="acts" role="navigation" aria-label="章节"></div>
+ <div class="pager"><button id="prev" aria-label="上一页"><i data-icon="arrow-left"></i></button><output id="count" aria-live="polite"></output><button id="next" aria-label="下一页"><i data-icon="arrow-right"></i></button></div>
+</footer>
+<dialog id="overlay" aria-labelledby="caption">
+ <div class="dialogHead"><h2 id="caption"></h2><button id="close" aria-label="关闭"><i data-icon="x"></i></button></div>
+ <div id="detail"></div>
+</dialog>
+<div id="notice" role="status" hidden></div>
+<script src="three.min.js"></script>
+<script src="icons.js"></script>
+<script src="auditorium.js"></script>
+<script src="proscenium.js"></script>
+<script src="scenery.js"></script>
+<script src="garden.js"></script>
+<script src="theatre.js"></script>
+<script src="program.js"></script>
+<script src="movie-parts.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

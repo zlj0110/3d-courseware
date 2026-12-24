@@ -1,0 +1,72 @@
+/* Reading text uses rem. Leave scene coordinates, toolbars and this panel in px. */
+html { font-size: calc(16px * var(--cw-scale, 1)); --type-color: #1956a4; }
+html[data-lesson="paper-boat-kite"] { --type-color: #ac491f; }
+html[data-lesson="composite-area"] { --type-color: #1d637d; }
+html[data-lesson="indigo-gallery"] { --type-color: #244476; }
+html[data-lesson="sound-lab"] { --type-color: #007470; }
+html[data-lesson="classroom-galaxy"] { --type-color: #514279; }
+
+#nav button[data-type-toggle], .tools button[data-type-toggle] {
+  display: inline-flex; width: auto; padding: 0 14px; align-items: center;
+  justify-content: center; gap: 7px; white-space: nowrap; flex: none;
+  font: 700 17px/1 "Microsoft YaHei", "PingFang SC", sans-serif;
+}
+[data-type-toggle]::after {
+  content: ""; width: 6px; height: 6px; border: solid currentColor;
+  border-width: 0 1.8px 1.8px 0; transform: translateY(-2px) rotate(45deg);
+}
+:is([data-lesson="indigo-gallery"],[data-lesson="classroom-galaxy"],[data-lesson="more-than-a-game"]) #nav
+[data-type-toggle]::after { transform: translateY(2px) rotate(225deg); }
+[data-type-toggle][aria-expanded="true"]::after { rotate: 180deg; }
+#nav button[data-type-toggle]:focus-visible, .tools button[data-type-toggle]:focus-visible {
+  outline: 3px solid currentColor; outline-offset: 2px;
+}
+@media (max-width: 680px) {
+  .tools button[data-type-toggle],body > #nav button[data-type-toggle] { padding: 0 9px; font-size: 14px; }
+  .tools button[data-type-toggle]::after,body > #nav button[data-type-toggle]::after { display:none; }
+  [data-lesson="classroom-galaxy"] #nav { right: 6px; gap: 2px; padding: 4px; }
+  [data-lesson="classroom-galaxy"] #nav button { width: 35px; }
+}
+
+#type-panel[hidden] { display: none; }
+#type-panel, #type-panel * { box-sizing: border-box; }
+#type-panel {
+  position: fixed; z-index: 10001; width: min(324px, 100vw - 16px);
+  max-height: calc(100dvh - 16px); overflow: auto; overscroll-behavior: contain;
+  border-radius: 18px; border: 1px solid #16375b22; padding: 14px 17px 17px;
+  background: #fff; color: #122f4a; box-shadow: 0 12px 40px #0b284135, 0 2px 6px #0928451a;
+  font: 700 17px/1.4 "Microsoft YaHei", "PingFang SC", sans-serif;
+  pointer-events: auto; text-align: left; letter-spacing: 0; user-select: none;
+}
+#type-panel > div { display: flex; align-items: center; gap: 10px; }
+#type-panel .type-heading { gap: 12px; }
+#type-panel output { font: 700 21px/1.2 Arial,sans-serif; color: var(--type-color); }
+#type-panel button {
+  display: grid; place-items: center; min-width: 0; min-height: 0; width: 40px; height: 40px;
+  cursor: pointer; background: #eff4f8; border: 0; border-radius: 11px; color: inherit;
+  padding: 0; margin: 0; font: 600 22px/1 "Microsoft YaHei", sans-serif; touch-action: manipulation;
+}
+#type-panel .type-close { margin: 0 -4px 0 auto; background: transparent; color: #587188; font: 25px/1 Arial; }
+#type-panel button:disabled { opacity: .44; cursor: default; }
+#type-panel button:enabled:hover { background: #dfeaf4; }
+#type-panel button:focus-visible, #type-panel input:focus-visible {
+  outline: 3px solid var(--type-color); outline-offset: 2px;
+}
+#type-panel .type-track { margin: 12px 0 17px; gap: 15px; }
+#type-panel input {
+  flex: 1; min-width: 0; margin: 0; cursor: pointer; height: 40px; border: 0; padding: 0;
+  appearance: none; touch-action: pan-y; border-radius: 8px; accent-color: var(--type-color);
+  background: linear-gradient(to right, var(--type-color) var(--filled), #d1dde8 var(--filled)) center / 100% 7px no-repeat;
+}
+#type-panel input::-webkit-slider-thumb {
+  appearance: none; border-radius: 50%; width: 24px; height: 24px; background: var(--type-color);
+  border: 3px solid white; box-shadow: 0 0 0 1px #11386a33, 0 2px 5px #1037573d;
+}
+#type-panel input::-moz-range-thumb {
+  width: 19px; height: 19px; background: var(--type-color); border-radius: 50%; border: 3px solid white;
+}
+#type-panel .type-presets button { height: 39px; flex: 1; font-size: 15px; }
+#type-panel button[aria-pressed="true"], #type-panel button[aria-pressed="true"]:hover { background: var(--type-color); color: white; }
+@media (forced-colors: active) {
+  #type-panel input { appearance: auto; }
+}

@@ -54,7 +54,64 @@
   function showInfo(k){ const d = INFO[k]; if(!d) return; info.querySelector('h3').textContent = d[0]; info.querySelector('img').src = AP(d[1]+'.jpg'); info.querySelector('.txt').innerHTML = `<p>${d[2]}</p>`; info.classList.add('on'); }
   const zoom = document.getElementById('zoom'); zoom.onclick = ()=>zoom.style.display = 'none';
 
+  // 每页只运行一个演示。翻页换掉当前任务，不给上一页留下计时器。
+  const autoBtn = document.querySelector('#nav [data-act=auto]');
+  const pauseBtn = document.querySelector('#nav [data-act=pause]');
+  let guide=null, auto=true, paused=false, finished=false, once=false, lastTick=null;
+  const Demo = window.Demo = {
+    get enabled(){ return auto || once; },
+    get paused(){ return paused; },
+    get finished(){ return finished; },
+    refresh(){
+      autoBtn.setAttribute('aria-checked',String(auto));
+      pauseBtn.hidden = !guide || guide.media || !(this.enabled || guide.running);
+      pauseBtn.textContent = finished ? '重播' : paused ? '继续' : '暂停';
+      pauseBtn.title = pauseBtn.textContent+'本页演示';
+      guide?.sync?.();
+    },
+    pause(value=true){
+      if(!guide || finished || guide.media || paused===value) return;
+      paused=value; lastTick=null; this.refresh();
+    },
+    finish(){ finished=true; paused=false; this.refresh(); },
+    reset(){ finished=paused=once=false; lastTick=null; this.refresh(); },
+    replay(){ this.reset(); once=!auto; guide?.start?.(); this.refresh(); },
+    leave(){ guide?.leave?.(); guide=null; this.reset(); },
+    enter(s){
+      const root = s.querySelector('[data-root]');
+      guide = root?._guide || null;
+      guide?.start?.(); this.refresh();
+    }
+  };
+  autoBtn.onclick=()=>{
+    auto=!auto; once=false; paused=false; lastTick=null;
+    if(auto && finished) Demo.replay();
+    else { guide?.mode?.(auto); Demo.refresh(); }
+  };
+  pauseBtn.onclick=()=>finished ? Demo.replay() : Demo.pause(!paused);
+  // 讲解时点选展项可暂时接管，下一页仍遵循总开关。
+  function takeOver(e){
+    if(!e.isTrusted || !guide || guide.media || !Demo.enabled || slides[cur]?.dataset.mod==='dye') return;
+    if(e.target.closest('.slide.on button:not(.trans-play),.slide.on .ticks,.slide.on .slider,.slide.on .reveal,#gl')) Demo.pause();
+  }
+  document.addEventListener('pointerdown',takeOver,true);
+  document.addEventListener('click',takeOver,true);
+  document.addEventListener('input',takeOver,true);
+  const blocked = ()=>document.hidden || busy || menu.classList.contains('open') || info.classList.contains('on') || zoom.style.display==='flex';
+  function runGuide(now){
+    requestAnimationFrame(runGuide);
+    if(!guide || finished || paused || (!Demo.enabled && !guide.running)){ lastTick=null; return; }
+    if(blocked()){ guide.suspend?.(); lastTick=null; return; }
+    const dt=lastTick===null ? 0 : Math.max(0,now-lastTick);
+    lastTick=now; guide.tick?.(dt,Demo.enabled);
+  }
+  document.addEventListener('visibilitychange',()=>{ lastTick=null; if(document.hidden && Demo.enabled) guide?.suspend?.(); });
+  requestAnimationFrame(runGuide);
+  let coverHint;
   function activate(i){
+    Demo.leave();
+    clearTimeout(hintT); clearTimeout(coverHint); hintEl.classList.remove('on');
+    zoom.style.display='none'; stage.querySelectorAll('.petal').forEach(p=>p.remove());
     const s = slides[i];
     slides.forEach((x,k)=>x.classList.toggle('on', k===i));
     info.classList.remove('on');
@@ -71,8 +128,8 @@
       if(!inited.has(i+name)){ inited.add(i+name); try{ Mods[name](root); root.addEventListener('ok', e=>cheer(e.detail)); }catch(e){ console.error(e); } }
       else if(root._enter) root._enter(); }); }
     if(Gl && Gl.ready){ const mp = Gl.onPick; Gl.onPick = k=>{ if(mp && mp(k)) return; if(Gl.hasClose(k)) Gl.close(k); showInfo(k); }; }
-    if(i===0) setTimeout(()=>showHint('拖动画面环顾展厅 · 滚轮前后移动 · 点击展品查看策展笔记 · ←/→ 翻页'), 2600);
-    cur = i;
+    if(i===0) coverHint=setTimeout(()=>showHint('拖动画面环顾展厅 · 滚轮前后移动 · 点击展品查看策展笔记 · ←/→ 翻页'), 2600);
+    cur = i; Demo.enter(s);
   }
   async function go(i){
     i = Math.max(0, Math.min(N-1, i)); if(i===cur || busy) return;
@@ -90,6 +147,7 @@
   act('snd').onclick = ()=>{ window.soundOn = !window.soundOn; act('snd').style.opacity = window.soundOn ? 1 : .4; if(!window.soundOn) audios.forEach(a=>a.pause()); };
   document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click', ()=>go(+b.dataset.goto)));
   addEventListener('keydown', e=>{
+    if(e.key===' ' && (document.activeElement.matches('video,button:focus-visible') || e.target.type==='checkbox')) return;
     if(/INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type!=='range' && document.activeElement.type!=='checkbox') return;
     if(document.activeElement.type==='range' && /Arrow/.test(e.key)) return;
     if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); go(cur+1); }
@@ -99,11 +157,22 @@
     if(e.key==='Escape'){ menu.classList.remove('open'); info.classList.remove('on'); zoom.style.display = 'none'; }
   });
   document.addEventListener('click', e=>{ const b = e.target.closest('.blank'); if(b) b.classList.add('show'); const r = e.target.closest('.reveal'); if(r) r.classList.add('open'); });
-  // 视频：播放时一定有声音
-  document.querySelectorAll('.vid').forEach(v=>{ const video = v.querySelector('video');
-    v.querySelector('.play').onclick = ()=>{ audios.forEach(a=>a.pause()); video.muted = false; video.volume = 1; video.controls = true; video.play(); v.classList.add('playing'); };
-    video.addEventListener('play', ()=>{ video.muted = false; video.volume = Math.max(video.volume, .8); v.classList.add('playing'); });
-    video.addEventListener('ended', ()=>{ v.classList.remove('playing'); video.controls = false; }); });
+  // 保留工艺片的原声。浏览器限制有声自动播放时，沿用原有播放按钮。
+  document.querySelectorAll('.vid').forEach(v=>{
+    const video = v.querySelector('video');
+    v.querySelector('.play').onclick = ()=>{
+      audios.forEach(a=>a.pause()); video.muted = !window.soundOn;
+      video.play().catch(()=>showHint('请再次点击播放，或用 Chrome、Edge 打开课件'));
+    };
+    video.addEventListener('play', ()=>{
+      if(!v.closest('.slide').classList.contains('on')) return video.pause();
+      video.controls=true; v.classList.add('playing');
+    });
+    video.addEventListener('ended', ()=>{ v.classList.remove('playing'); video.controls=false; });
+  });
+  act('snd').addEventListener('click',()=>{
+    document.querySelectorAll('video').forEach(v=>v.muted=!window.soundOn);
+  });
 
   function petals(n=46){
     const cols = ['#1b2a4a','#24407a','#3d63a8','#8fb0cc','#f4f1ea','#a8864f'];

@@ -1,0 +1,174 @@
+/* 大屏课堂。翻页区独立于课文、3D 山谷和播放器。 */
+:root{--turn:clamp(58px,min(5.65vw,10.6vh),126px);--gutter:calc(var(--turn) + 1.42vw)}
+#page-turn{position:fixed;inset:auto .75vw clamp(20px,6vh,78px);display:flex;justify-content:space-between;pointer-events:none;z-index:7}
+#page-turn button{
+  display:grid;place-items:center;pointer-events:auto;width:var(--turn);height:var(--turn);padding:0;
+  border-radius:50%;background:#fffdf4f7;border:2px solid #fffdf1;color:#165b46;
+  box-shadow:0 3px 0 #67523457,0 5px 17px #1a321d34;touch-action:manipulation
+}
+#page-turn button#next{background:#126348;color:white}
+#page-turn svg{width:70%;height:70%;stroke:currentColor;stroke-width:3.6;fill:none;stroke-linecap:round;stroke-linejoin:round}
+#page-turn button:enabled:hover{transform:translateY(-3px);background:#fff3ca}
+#page-turn button#next:enabled:hover{background:#0c4836}
+#page-turn button:enabled:active{transform:scale(.94)}
+#page-turn button:disabled{opacity:.38}
+.showtime #page-turn button{opacity:.8}
+.showtime header{visibility:hidden}
+#count{color:#1d644e;border-inline:1px solid #ded4bf;padding:0 .62em}
+#nav{gap:3px}
+.slide:not(.show){padding-inline:var(--gutter);padding-bottom:3.2vh}
+.slide:not(.show)>.sheet{max-width:100%}
+#player{right:var(--gutter)}
+#views{max-width:calc(100vw - 2 * var(--gutter))}
+#views button{padding-inline:.77em}
+.in-scene #player{bottom:calc(6vh + 82px)}
+#no3d{white-space:nowrap;font-size:clamp(12px,1.13vw,18px);padding:2px 12px;bottom:.6vh;pointer-events:none}
+.opening{width:min(65vw,119vh);transform:none;padding:.54vw;border-radius:1.65vw}
+.opening img{height:auto;aspect-ratio:2000/1124;object-fit:contain}
+.opening .timer{font-size:clamp(16px,min(1.65vw,3.1vh),40px);bottom:16%}
+.opening .timer output{font:700 clamp(31px,3.22vw,82px)/1.1 Georgia}
+.open-title{top:auto;bottom:3.7%;left:50%;transform:translateX(-50%);background:#fffdf0e0;font-size:clamp(16px,min(1.54vw,2.83vh),36px);padding:.35em .9em;white-space:nowrap;box-shadow:none;color:#18513b}
+.open-title:enabled:hover{transform:translateX(-50%);background:#fff0b4}
+#word-cards[data-group=chars] button img{height:82%;width:89%;filter:drop-shadow(0 4px 2px #18617c1c)}
+#word-cards[data-group=chars] button:not([aria-expanded=true]){background:linear-gradient(#fffdf3 3%,#eafaff 62%,#c3efe9)}
+/* 三张图直接展示，纸条上的关键词仍跟随第三空。 */
+.sheet.broad.story{width:100%;padding:1.85vh 2.4vw 1.35vh}
+.story h2{text-align:center}
+.story .sequence{margin-top:1vh}
+.story .sequence>div{grid-template-columns:1fr min(23vw,40vh);gap:1vw;min-height:0;padding:.72vh 0}
+.sequence .picture{display:block;position:relative;justify-self:center;width:auto;max-width:100%;margin:0;overflow:hidden;border-radius:.65em;line-height:0}
+.sequence .picture img{height:21.45vh;width:auto;max-width:100%;border-radius:0}
+.sequence p{font-size:min(1em,3.32vw);line-height:1.49}
+.sequence #card3:not(.unmasked):after{top:37.5%;left:55.9%;width:12.7%;height:14%}
+html[data-large-type] .story .sequence>div{padding:.63vh 0}
+html[data-large-type] .story .sequence p{line-height:1.33}
+/* 教材第 2—6 自然段在左，右侧保留默读任务和批注工具。 */
+.sheet.broad.book{
+ width:100%;padding:2.5vh 1.75vw;display:grid;grid-template-columns:minmax(0,2.22fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+ gap:2.1vw;align-items:center;height:100%;min-height:0;overflow:hidden;
+ background:linear-gradient(96deg,#fffcf1 0%,#fffdf8 64%,#fbf6df 95%)
+}
+.book .read-task{grid-column:2;grid-row:1;max-height:100%;overflow:auto;padding:1.25vh 0 1.25vh 1.6vw;border-left:2px dashed #ceb891;scrollbar-width:thin}
+.book .read-task h2{font-size:calc(min(2.28vw,4.14vh)*min(var(--cw-scale),1.32));line-height:1.48;letter-spacing:0;text-wrap:balance}
+.book .read-task p{font-size:calc(min(1.96vw,3.67vh)*min(var(--cw-scale),1.45));line-height:1.5;color:#553e28;margin-top:2.25vh}
+.book .read-task .quiet{margin-top:1vh;font-size:calc(min(1.62vw,3.1vh)*min(var(--cw-scale),1.42));color:#92451f}
+#marks{margin-top:2.6vh;display:grid;grid-template-columns:repeat(3,1fr);gap:.55em}
+#marks button{font-size:clamp(16px,min(1.55vw,2.95vh),37px);padding:.52em .29em;min-height:42px;white-space:nowrap}
+#marks button:last-child{grid-column:span 2}
+.book #passage{grid-row:1;grid-column:1;min-height:0;max-height:100%;margin:0;border:0;overflow:auto;overscroll-behavior:contain;padding:.25em .42em .24em 0;scrollbar-width:thin;scrollbar-color:#c1985d transparent;font-size:calc(min(2.17vw,3.87vh)*var(--cw-scale))}
+#passage p{grid-template-columns:1.2em minmax(0,1fr);gap:.34em}
+#passage p+p{margin-top:.33em}
+#passage i{font:700 .76em/2.06 Georgia;color:#a95323}
+#passage .text{line-height:1.51;letter-spacing:.008em;line-break:strict;overflow-wrap:normal}
+/* 朗读内容默认可读。 */
+.paired .sheet{width:min(66vw,2160px);padding:2.45vh 2.2vw}
+.paired .sheet h2{font-size:calc(min(2.82vw,5.21vh)*min(var(--cw-scale),1.23));letter-spacing:0;line-height:1.36;text-wrap:balance}
+.paired .sheet .excerpt{font-size:calc(min(2.39vw,4.29vh)*var(--cw-scale));line-height:1.56;padding:.11em .15em .11em .55em;margin-top:1.9vh;letter-spacing:.01em;text-wrap:pretty}
+.receive .happy-answer{width:fit-content;min-width:0;font:700 calc(min(3.15vw,5.74vh)*min(1.24,var(--cw-scale)))/1.21 var(--kai);color:#ae2e1c;background:#ffe6a7;padding:.07em .49em;border-radius:.18em;margin-top:1.45vh}
+.days .demo-pair{gap:1.16em}
+.days .demo-pair:not(:has(button:not([hidden]))){display:none}
+.compare-joy .sheet.broad{padding:5vh 2vw}
+.compare-joy .sheet h2{line-height:1.42;font-size:calc(min(5.16vw,9.05vh)*min(var(--cw-scale),1.25))}
+.compare-joy h2 span{display:block}
+.compare-joy h2 span:last-child{color:#a63d1d}
+.narrate .sheet.broad{width:min(84vw,2480px);padding:2.85vh 3.55vw}
+.narrate .sheet h2{color:#1a654e}
+#clues{
+ list-style:none;counter-reset:clue;display:grid;gap:0;text-align:left;
+ padding:0;margin:2.15vh 0 0;border-top:2px solid #c5d0b8;
+ font:700 min(calc(3.28vw * var(--cw-scale)),4.12vw,7.05vh)/1.38 var(--kai);color:#533422
+}
+#clues li{counter-increment:clue;display:flex;align-items:baseline;gap:.68em;padding:.42em 0;border-bottom:1px dashed #dfceb0}
+#clues li:last-child{border-bottom:none}
+#clues li:before{content:counter(clue,decimal-leading-zero);font:700 .63em/1.25 Georgia;color:#aa4d23;flex:none}
+html[data-large-type] #clues li{padding:.19em 0}
+html[data-large-type] .narrate .sheet.broad{padding:2vh 2.1vw}
+@media(min-width:716px) and (min-aspect-ratio:4/5){
+ .reading .opening{margin-left:0}
+ .evening .sheet.broad{width:100%;padding:2.6vh 1.65vw}
+ .evening #once{font-size:min(2.82vw,5.2vh);line-height:1.52}
+ html[data-large-type] .evening #once{font-size:min(calc(2.82vw * var(--cw-scale)),3.35vw,6.24vh);line-height:1.44}
+ html[data-large-type] .evening #once strong{display:inline}
+ html[data-large-type] .evening #once p{text-wrap:balance}
+ .book #passage .text{text-wrap:pretty}
+ .read-task h2 .keep,.paired .keep{white-space:nowrap}
+ html[data-large-type] .slide.narrate,html[data-large-type] .slide.evening{padding-inline:var(--gutter)}
+ html[data-large-type] .narrate #clues{font-size:min(calc(3.28vw * var(--cw-scale)),3.91vw,6.76vh);line-height:1.33}
+ html[data-large-type] .paired .sheet{width:68vw;padding:1.8vh 1.85vw}
+ html[data-large-type] .paired .sheet h2{font-size:calc(min(2.82vw,5.21vh) * min(var(--cw-scale),1.15));line-height:1.27;text-wrap:pretty}
+ html[data-large-type] .paired .sheet .excerpt{font-size:min(calc(min(2.39vw,4.29vh)*var(--cw-scale)),3.33vw,5.85vh);line-height:1.42;padding-block:.01em;margin-top:1.32vh;letter-spacing:0}
+ html[data-large-type] .receive .happy-answer{font-size:min(3.68vw,6.52vh);margin-top:1vh}
+ html[data-large-type] .compare-joy .sheet h2{font-size:min(calc(5.16vw * var(--cw-scale)),6.45vw,11.16vh)}
+ .slide:has(.homework) .sheet.broad{width:100%;padding:2.2vh 2.2vw}
+ .homework button{font-size:min(calc(2.45vw * var(--cw-scale)),3.24vw,5.38vh);line-height:1.46}
+ .homework img{height:8vh}
+ .in-scene #player{right:auto}
+ .slide.bottom .sheet.poem{max-width:100%}
+ .in-scene #views{bottom:4.6vh}
+ .sheet.broad.story .picture img{height:min(21.55vh,10.45vw)}
+ .sheet.broad.story .sequence>div{grid-template-columns:minmax(0,1fr) min(23vw,43.5vh)}
+ .sheet.broad.story .sequence p{font-size:min(calc(2.65vw * var(--cw-scale)),3.21vw,5.64vh)}
+}
+@media(min-width:716px) and (max-width:1070px){
+ :root{--turn:56px}
+ #nav button,#nav button[data-type-toggle]{padding-inline:.45em}
+ .book .read-task{padding-left:1.3vw}
+ #marks{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+ #marks button{font-size:16px;min-height:36px}
+ #marks button:last-child{grid-column:span 2}
+}
+@media(max-width:715px),(max-aspect-ratio:4/5){
+ :root{--turn:56px;--gutter:3vw}
+ #page-turn{inset:auto 3vw 11px}
+ .slide:not(.show){padding-bottom:80px}
+ .corner{bottom:15px;left:50%;right:auto;transform:translateX(-50%)}
+ #view-mode{white-space:nowrap;font-size:16px;padding:.7em 1em}
+ #count{padding:0 .3em}
+ #no3d{width:calc(100vw - 154px);white-space:normal;text-align:center;line-height:1.3;bottom:12px;padding:8px 4px;font-size:12px}
+ #views{bottom:73px;max-width:94vw}
+ .in-scene #player,#player{bottom:76px;left:3vw;width:94vw;transform:none}
+ .in-scene #player{bottom:206px}
+ .travelling .reading-pair .sheet{margin-bottom:58px}
+ .opening{width:94vw;margin:0 auto 6vh}
+ .opening .timer{bottom:19%;font-size:14px}
+ .opening .timer output{font-size:25px}
+ .opening .timer button{padding:.37em .64em}
+ .open-title{bottom:3%;font-size:14px;padding:.22em .61em}
+ .story .sequence>div,.sheet.broad.story .sequence>div{grid-template-columns:1fr;justify-items:center;gap:.3em;padding:.65vh 0}
+ .sheet.broad.story{padding:1.35vh 3vw}
+ .story .sequence p,.sheet.broad.story .sequence p{font-size:calc(19px * min(var(--cw-scale),1.34));line-height:1.4;justify-self:start}
+ .sequence .picture img{height:clamp(70px,11.7vh,138px)}
+ .sheet.broad.book{display:flex;flex-direction:column;align-items:stretch;gap:1.2vh;padding:1.5vh 3.2vw}
+ .book .read-task{max-height:44%;flex-shrink:0;border:none;border-bottom:1px solid #d4bc92;padding:.6vh 0 1vh}
+ .book .read-task h2{font-size:calc(21px * min(var(--cw-scale),1.22));line-height:1.34}
+ .book .read-task p,.book .read-task .quiet{display:inline;font-size:calc(16px * min(var(--cw-scale),1.28));line-height:1.4}
+ .book #marks{display:flex;gap:1.2vw;justify-content:space-between;margin-top:1vh}
+ #marks button{font-size:15px;min-height:36px;padding:.27em .44em;flex:1}
+ .book #passage{font-size:calc(21px * var(--cw-scale));overflow:auto}
+ .paired .sheet{max-height:100%;width:100%;padding:1.8vh 3.6vw}
+ .paired .sheet h2{font-size:calc(23px * min(var(--cw-scale),1.24))}
+ .paired .sheet .excerpt{font-size:calc(21px * var(--cw-scale));line-height:1.45}
+ .receive .happy-answer{font-size:calc(27px * min(var(--cw-scale),1.22))}
+ .compare-joy .sheet h2{font-size:calc(8vw * min(var(--cw-scale),1.23))}
+ .compare-joy h2 span{display:inline}
+ #clues{font-size:calc(5.67vw * min(1.37,var(--cw-scale)));line-height:1.45}
+ #clues li,html[data-large-type] #clues li{padding:.55em 0;gap:.38em}
+ .film:not(.show) video{max-height:calc(100dvh - var(--top) - 84px)}
+}
+@media(max-height:510px) and (orientation:landscape) and (min-width:716px){
+ :root{--turn:48px}
+ .slide:not(.show){padding-bottom:3vh}
+ .opening{width:min(64vw,116vh);margin:0}
+ .opening .timer{font-size:13px}.opening .timer output{font-size:24px}
+ .open-title{font-size:14px;padding:.21em .45em}
+ #views button{font-size:13px;padding:.55em .6em}
+ #marks button{font-size:14px;min-height:30px}
+ .book .read-task{padding-block:0}
+ .sheet.broad.story .sequence p{font-size:4.95vh}
+ .sheet.broad.story .sequence>div{padding:.6vh 0}
+ .sheet.broad.story .picture img{height:20.5vh}
+ .sheet.broad.story .sequence [data-answer]{min-height:32px;height:32px}
+ .narrate #clues li{padding:.21em 0}
+ .narrate #clues{font-size:6vh}
+ .narrate .sheet.broad{padding-block:1.45vh}
+}

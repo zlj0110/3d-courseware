@@ -23,11 +23,12 @@
   menu.onclick = e=>{ const b = e.target.closest('button[data-i]'); if(b){ menu.classList.remove('open'); go(+b.dataset.i); } else if(e.target===menu) menu.classList.remove('open'); };
 
   const cnt = document.querySelector('#nav .cnt'), prog = document.getElementById('progress');
-  const hintEl = document.getElementById('hint'); let hintT;
+  const hintEl = document.getElementById('hint'); let hintT, coverHint;
   window.showHint = t=>{ if(!t) return; hintEl.textContent = t; hintEl.classList.add('on'); clearTimeout(hintT); hintT = setTimeout(()=>hintEl.classList.remove('on'), 4600); };
   let cur = -1; const inited = new Set();
 
   function activate(i){
+    clearTimeout(coverHint); clearTimeout(hintT); hintEl.classList.remove('on');
     const s = slides[i];
     if(cur>=0) slides[cur].querySelectorAll('[data-root]').forEach(r=>r._leave && r._leave());
     slides.forEach((x,k)=>x.classList.toggle('on', k===i));
@@ -42,9 +43,9 @@
     cur = i;
     const mod = s.dataset.mod;
     if(mod && Gx && Gx.ready){ mod.split(',').forEach(name=>{ const root = s.querySelector(`[data-root="${name}"]`) || s;
-      if(!inited.has(i+name)){ inited.add(i+name); try{ Mods[name](root); root.addEventListener('ok', e=>cheer(e.detail)); }catch(e){ console.error(e); } }
+      if(!inited.has(i+name)){ inited.add(i+name); try{ Mods[name](root); root.addEventListener('ok', e=>{if(cur===i) cheer(e.detail);}); }catch(e){ console.error(e); } }
       if(root._enter) root._enter(); }); }
-    if(i===0) setTimeout(()=>showHint('拖动画面环顾校园 · 滚轮推近拉远 · ←/→ 翻页 · M 打开目录'), 2600);
+    if(i===0 && !matchMedia('(max-aspect-ratio:6/5)').matches) coverHint=setTimeout(()=>showHint('拖动画面环顾校园 · 滚轮推近拉远 · ←/→ 翻页 · M 打开目录'), 2600);
   }
   function go(i){ i = Math.max(0, Math.min(N-1, i)); if(i===cur) return; activate(i); }
   window.goSlide = go;
@@ -56,14 +57,27 @@
   act('snd').onclick = ()=>{ window.soundOn = !window.soundOn; act('snd').style.opacity = window.soundOn ? 1 : .4; };
   document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click', ()=>go(+b.dataset.goto)));
   addEventListener('keydown', e=>{
-    if(/INPUT|TEXTAREA/.test(document.activeElement.tagName) && document.activeElement.type!=='range') return;
+    if(/INPUT|TEXTAREA/.test(document.activeElement.tagName) && e.key!=='Escape') return;
+    if(e.key===' ' && document.activeElement.tagName==='BUTTON') return;
+    if(e.key==='Escape'){
+      if(zoom.style.display==='flex') zoom.style.display='none';
+      else if(menu.classList.contains('open')) menu.classList.remove('open');
+      else document.querySelector('.slide.on [data-pop]:not([hidden]) button')?.click();
+      return;
+    }
+    if(zoom.style.display==='flex') return;
     if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); go(cur+1); }
     if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); go(cur-1); }
     if(e.key==='Home') go(0); if(e.key==='End') go(N-1);
     if(e.key==='m' || e.key==='M') menu.classList.toggle('open');
-    if(e.key==='Escape'){ menu.classList.remove('open'); zoom.style.display = 'none'; }
   });
-  document.addEventListener('click', e=>{ const r = e.target.closest('.reveal'); if(r) r.classList.add('open'); });
+  document.addEventListener('click', e=>{
+    const r=e.target.closest('.reveal');
+    if(!r) return;
+    const open=r.classList.toggle('open');
+    r.querySelector('.q-mark').setAttribute('aria-expanded',String(open));
+    if(open) r.scrollIntoView({block:'nearest',behavior:'smooth'});
+  });
   // 图片放大
   const zoom = document.getElementById('zoom'); zoom.onclick = ()=>zoom.style.display = 'none';
   window.zoomImg = src=>{ zoom.querySelector('img').src = src; zoom.style.display = 'flex'; };
@@ -84,6 +98,11 @@
     window.Galaxy.view(slides[start].dataset.view || 'cover', 0);
     activate(start);
   }
-  if(window.Galaxy && window.Galaxy.ready) boot(); else addEventListener('galaxyready', boot, {once:true});
+  if(!window.Galaxy){
+    const loader=document.getElementById('loader');
+    loader.querySelector('.ring').hidden=true;
+    loader.querySelector('b').textContent='当前浏览器无法启动 3D 场景';
+    loader.querySelector('span').textContent='请使用新版 Chrome 或 Edge 打开，并启用图形加速。';
+  } else if(window.Galaxy.ready) boot(); else addEventListener('galaxyready', boot, {once:true});
   addEventListener('hashchange', ()=>{ const n = (parseInt(location.hash.slice(1))||1)-1; if(n!==cur) go(n); });
 })();

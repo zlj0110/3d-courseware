@@ -8,7 +8,12 @@
   if(!window.THREE){ console.warn('THREE missing'); return; }
   const T = THREE;
   let renderer;
-  try{ renderer = new T.WebGLRenderer({canvas:document.getElementById('gl'), antialias:true}); }catch(e){ console.warn('WebGL unavailable'); return; }
+  try{
+    const canvas=document.getElementById('gl'), options={antialias:true};
+    const context=canvas.getContext('webgl2',options)||canvas.getContext('webgl',options);
+    if(!context)return;
+    renderer=new T.WebGLRenderer({canvas,context,antialias:true});
+  }catch(e){ console.warn('WebGL unavailable'); return; }
   renderer.setPixelRatio(Math.min(devicePixelRatio||1, 2));
   renderer.setSize(innerWidth, innerHeight);
   renderer.outputEncoding = T.sRGBEncoding; renderer.toneMapping = T.LinearToneMapping; renderer.toneMappingExposure = 1;
@@ -81,10 +86,10 @@
   const waterY = sSamp.map(p=>baseH(p.x,p.z) - .95);
   for(let i=1;i<waterY.length;i++) waterY[i] = Math.min(waterY[i], waterY[i-1]);
   for(let k=0;k<3;k++) for(let i=1;i<waterY.length-1;i++) waterY[i] = Math.min(waterY[i-1], (waterY[i-1]+waterY[i]+waterY[i+1])/3);
-  const SIZE = 240, SEG = 120;
+  const SIZE = 240, SEG = 196;
   const tg = new T.PlaneGeometry(SIZE, SIZE, SEG, SEG); tg.rotateX(-Math.PI/2);
   { const p = tg.attributes.position, col = [];
-    const cGrass = new T.Color(0xae8a38), cGreen = new T.Color(0x7c9440), cOrange = new T.Color(0xc4702c), cRock = new T.Color(0x9a8468), cBank = new T.Color(0x6e6040), tmp = new T.Color();
+    const cGrass = new T.Color(0x749438), cGreen = new T.Color(0x438454), cOrange = new T.Color(0xac6728), cRock = new T.Color(0x9a8468), cBank = new T.Color(0x6e6040), tmp = new T.Color();
     for(let i=0;i<p.count;i++){ const x=p.getX(i), z=p.getZ(i); const [d] = streamDist(x,z); const h = baseH(x,z) - GROOVE*(1-smooth(0,3.6,d)); p.setY(i,h);
       const n = noise(x*.09,z*.09);
       tmp.copy(cGrass).lerp(cGreen, smooth(.35,.75,n)).lerp(cOrange, smooth(.6,.95,noise(x*.05+3,z*.05)) * .7).lerp(cRock, smooth(34,56,h)*.8).lerp(cBank, 1-smooth(1.5,4,d));
@@ -99,7 +104,7 @@
   const wc = document.createElement('canvas'); wc.width = 256; wc.height = 64; { const g = wc.getContext('2d'); const gr = g.createLinearGradient(0,0,0,64); gr.addColorStop(0,'#7cc7ea'); gr.addColorStop(.5,'#a9def3'); gr.addColorStop(1,'#7cc7ea'); g.fillStyle = gr; g.fillRect(0,0,256,64);
     g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = 3; g.lineCap = 'round'; for(let i=0;i<14;i++){ const x = rand()*256, y = 8+rand()*48, l = 20+rand()*40; g.beginPath(); g.moveTo(x,y); g.lineTo(x+l,y+(rand()-.5)*4); g.stroke(); } }
   const wTex = new T.CanvasTexture(wc); wTex.wrapS = wTex.wrapT = T.RepeatWrapping; wTex.encoding = T.sRGBEncoding;
-  const WW = 1.9;
+  const WW = 2.1;
   { const pos=[], uv=[], idx=[]; let len = 0;
     for(let i=0;i<sSamp.length;i++){ const p = sSamp[i], q = sSamp[Math.min(i+1,sSamp.length-1)], o = sSamp[Math.max(i-1,0)];
       const tx = q.x-o.x, tz = q.z-o.z, tl = Math.hypot(tx,tz)||1; const sx = -tz/tl, sz = tx/tl; if(i) len += p.distanceTo(sSamp[i-1]);
@@ -143,7 +148,7 @@
     const roof = new T.Mesh(new T.ConeGeometry(3.7, 3.2, 12), mat(0xd6553a)); roof.position.y = 5; roof.castShadow = true; sq.add(roof);
     const knob = new T.Mesh(new T.SphereGeometry(.35, 8, 6), mat(0xf0b23c)); knob.position.y = 6.7; sq.add(knob);
     const big = tree(SUM.x-5.5, SUM.z+1, 1.6); big.position.y = sumY - .2;
-    const lbl = label('松鼠家 · 山顶', {size:52, h:3}); lbl.position.set(0, 9.8, 0); sq.add(lbl); sq.userData.lbl = lbl; }
+  }
   // 屋顶上的纸船
   const roofBoatsArr = [];
   /* ---------- 小熊家（山脚） ---------- */
@@ -159,43 +164,116 @@
     const w1 = new T.Mesh(new T.BoxGeometry(.2, 1.2, 1.2), wm); w1.position.set(-3.55, 2.6, -1.6); bh.add(w1);
     const w2 = new T.Mesh(new T.BoxGeometry(1.4, 1.2, .2), wm); w2.position.set(1, 2.6, 3.05); bh.add(w2); bh.userData.win = wm;
     const fence = new T.Group(); for(let i=0;i<9;i++){ const p = new T.Mesh(new T.BoxGeometry(.2, 1.1, .2), mat(0xe8d9b8)); p.position.set(-4.8+i*1.2, .55, 4.6); fence.add(p); } const rail = new T.Mesh(new T.BoxGeometry(10, .15, .12), mat(0xe8d9b8)); rail.position.set(0, .8, 4.6); fence.add(rail); bh.add(fence);
-    const lbl = label('小熊家 · 山脚', {size:52, h:3}); lbl.position.set(0, 12.5, 0); bh.add(lbl); bh.userData.lbl = lbl; }
+  }
   const bigTree = new T.Group(); { const x = BEAR.x-2, z = BEAR.z-10; bigTree.position.set(x, bearY-.2, z); scene.add(bigTree);
     const tr = new T.Mesh(new T.CylinderGeometry(.5, .9, 7, 7), mat(0x6f4527)); tr.position.y = 3.5; tr.castShadow = true; bigTree.add(tr);
     [[0,8.5,0,3.2],[2,7.4,1.2,2.3],[-2,7.6,-.8,2.4],[.6,10.2,-.4,2.2]].forEach(([a,b,c,r])=>{ const m = new T.Mesh(new T.IcosahedronGeometry(r,0), mat(0xe0782f)); m.position.set(a,b,c); m.castShadow = true; bigTree.add(m); });
     [[-1.6,5.6,0,.9],[1.5,5.9,.6,-.8]].forEach(([a,b,c,rz])=>{ const br = new T.Mesh(new T.CylinderGeometry(.14,.22,3,5), mat(0x6f4527)); br.position.set(a,b,c); br.rotation.z = rz; bigTree.add(br); }); }
 
   /* ---------- 角色（3D） ---------- */
-  function mkBear(){
-    const g = new T.Group(); const br = 0x8a5a3b, li = 0xd9b48a;
-    const body = new T.Mesh(new T.SphereGeometry(1.25, 14, 10), mat(br,{flat:false})); body.scale.set(1,1.15,.9); body.position.y = 1.45; g.add(body);
-    const belly = new T.Mesh(new T.SphereGeometry(.85, 12, 8), mat(li,{flat:false})); belly.position.set(0,1.35,.62); belly.scale.set(1,1.1,.5); g.add(belly);
-    const head = new T.Group(); head.position.y = 3.15; g.add(head);
-    head.add(new T.Mesh(new T.SphereGeometry(1, 14, 10), mat(br,{flat:false})));
-    [-1,1].forEach(s=>{ const e = new T.Mesh(new T.SphereGeometry(.34, 10, 8), mat(br,{flat:false})); e.position.set(s*.72,.78,0); head.add(e); const ei = new T.Mesh(new T.SphereGeometry(.18, 8, 6), mat(li,{flat:false})); ei.position.set(s*.72,.8,.15); head.add(ei);
-      const eye = new T.Mesh(new T.SphereGeometry(.11, 8, 6), mat(0x1d1a17,{flat:false})); eye.position.set(s*.36,.18,.9); head.add(eye); });
-    const sn = new T.Mesh(new T.SphereGeometry(.42, 10, 8), mat(li,{flat:false})); sn.position.set(0,-.18,.82); sn.scale.set(1,.8,.8); head.add(sn);
-    const nose = new T.Mesh(new T.SphereGeometry(.13, 8, 6), mat(0x2a1c14,{flat:false})); nose.position.set(0,-.05,1.15); head.add(nose);
-    const arms = []; [-1,1].forEach(s=>{ const a = new T.Mesh(new T.CylinderGeometry(.3,.26,1.4,8), mat(br,{flat:false})); a.position.set(s*1.2,1.8,.2); a.rotation.z = s*.5; g.add(a); arms.push(a); });
-    [-1,1].forEach(s=>{ const l = new T.Mesh(new T.SphereGeometry(.42, 10, 8), mat(br,{flat:false})); l.position.set(s*.55,.3,.25); l.scale.set(1,.7,1.2); g.add(l); });
-    g.traverse(m=>{ if(m.isMesh) m.castShadow = true; }); g.userData = {head, arms}; return g;
+  // Characters: separate paws and ears let them react to the student's touch.
+  const sphere = new T.SphereGeometry(1,26,18);
+  function oval(parent,color,x,y,z,rx,ry,rz,shine=false) {
+    const m=new T.Mesh(sphere,shine?new T.MeshBasicMaterial({color}):mat(color,{flat:false,r:.73}));
+    m.position.set(x,y,z);m.scale.set(rx,ry,rz);
+    m.castShadow=!shine;parent.add(m);return m;
   }
-  function mkSquirrel(){
-    const g = new T.Group(); const o = 0xe07a35, li = 0xfbe3c4;
-    const body = new T.Mesh(new T.SphereGeometry(.85, 12, 10), mat(o,{flat:false})); body.scale.set(1,1.2,.9); body.position.y = 1.05; g.add(body);
-    const belly = new T.Mesh(new T.SphereGeometry(.55, 10, 8), mat(li,{flat:false})); belly.position.set(0,1,.45); belly.scale.set(1,1.2,.5); g.add(belly);
-    const head = new T.Group(); head.position.y = 2.25; g.add(head);
-    head.add(new T.Mesh(new T.SphereGeometry(.72, 12, 10), mat(o,{flat:false})));
-    [-1,1].forEach(s=>{ const e = new T.Mesh(new T.ConeGeometry(.24,.6,6), mat(o)); e.position.set(s*.4,.75,0); e.rotation.z = -s*.25; head.add(e);
-      const eye = new T.Mesh(new T.SphereGeometry(.1, 8, 6), mat(0x1d1a17,{flat:false})); eye.position.set(s*.27,.12,.63); head.add(eye); });
-    const sn = new T.Mesh(new T.SphereGeometry(.3, 10, 8), mat(li,{flat:false})); sn.position.set(0,-.15,.55); sn.scale.set(1,.8,.8); head.add(sn);
-    const tail = new T.Group(); tail.position.set(0,.9,-.7); g.add(tail);
-    [[0,0,0,.5],[0,.6,-.45,.62],[0,1.35,-.6,.72],[0,2.05,-.35,.7],[0,2.5,.1,.55]].forEach(([x,y,z,r])=>{ const s = new T.Mesh(new T.SphereGeometry(r, 10, 8), mat(0xd9692c,{flat:false})); s.position.set(x,y,z); tail.add(s); });
-    const arms = []; [-1,1].forEach(s=>{ const a = new T.Mesh(new T.SphereGeometry(.2, 8, 6), mat(o,{flat:false})); a.position.set(s*.45,1.3,.65); g.add(a); arms.push(a); });
-    g.traverse(m=>{ if(m.isMesh) m.castShadow = true; }); g.userData = {head, arms, tail}; return g;
+  function arc(parent,color,r,...coords){
+    const geo=new T.TubeGeometry(new T.CatmullRomCurve3(coords.map(p=>new T.Vector3(...p))),14,r,7,false);
+    const m=new T.Mesh(geo,mat(color,{flat:false}));parent.add(m);
   }
-  const bear = mkBear(); bear.position.set(BEAR.x-5.2, bearY, BEAR.z+1.2); bear.rotation.y = -Math.PI/2 - .5; scene.add(bear);
-  const squirrel = mkSquirrel(); { const x = SUM.x+3.6, z = SUM.z+3.4; squirrel.position.set(x, sumY, z); squirrel.rotation.y = Math.PI*.22; scene.add(squirrel); }
+  function friend(isBear) {
+    const g=new T.Group(), head=new T.Group(), arms=[];
+    const fur=isBear?0x60331e:0xb14610,cream=isBear?0xefbc77:0xffda94,ink=0x110805;
+    const sy=isBear?1.45:1.05;
+    const size=isBear?1:.74;
+    oval(g,fur,0,sy,0,1.04*size,1.2*size,.87*size);
+    oval(g,cream,0,sy-.07,.52*size,.74*size,.91*size,.44*size);
+    head.position.y=isBear?3.05:2.22;
+    head.scale.setScalar(isBear?1.17:.865);g.add(head);
+    oval(head,fur,0,0,0,1.04,.94,.95);
+    for(const s of [-1,1]){
+      if(isBear){
+        oval(head,fur,s*.75,.72,.015,.36,.37,.25);
+        oval(head,0xc96b47,s*.755,.74,.187,.224,.238,.109);
+      }else{
+        const ear=oval(head,fur,s*.6,.83,.01,.253,.55,.219);ear.rotation.z=-s*.25;
+        oval(head,0xf79e73,s*.61,.86,.151,.145,.39,.095).rotation.z=-s*.25;
+        oval(head,cream,s*.59,-.19,.59,.368,.306,.204);
+      }
+      const eye=oval(head,0x090509,s*.422,.047,.87,.131,.167,.084);
+      eye.material.roughness=.25;
+      oval(head,0xfffcea,s*.422-.028,.101,.946,.041,.046,.023,true);
+      oval(head,0xfffdf5,s*.422+.04,.012,.946,.017,.017,.013,true);
+      oval(head,0xe57353,s*.635,-.175,.733,.13,.063,.047);
+      arc(head,isBear?0x361710:0x64290e,.024,[s*.33,.31,.843],[s*.43,.351,.793],[s*.542,.32,.726]);
+      const foot=oval(g,fur,s*.56*size,.26*size,.27*size,.447*size,.34*size,.56*size);
+      foot.rotation.y=s*.24;
+      for(let i=-1;i<2;i++)oval(g,cream,(s*.614+i*.138)*size,.292*size,.8*size,.066*size,.081*size,.031*size);
+      const elbow=new T.Group();elbow.position.set(s*.96*size,sy+.33*size,.06);g.add(elbow);
+      const paw=oval(elbow,fur,0,-.4*size,.27*size,.307*size,.71*size,.345*size);
+      paw.rotation.x=-.45;elbow.rotation.z=s*.37;
+      oval(elbow,cream,0,-.773*size,.727*size,.162*size,.192*size,.081*size);
+      arms.push(elbow);
+    }
+    oval(head,cream,0,-.226,.842,.47,.347,.278);
+    oval(head,ink,0,-.106,1.107,.149,.098,.08);
+    oval(head,0xc98c71,-.028,-.079,1.181,.043,.014,.007);
+    arc(head,ink,.015,[0,-.16,1.125],[0,-.235,1.123],[0,-.29,1.117]);
+    for(const s of [-1,1])arc(head,ink,.014,[0,-.29,1.117],[s*.116,-.354,1.096],[s*.221,-.285,1.077]);
+    if(!isBear){
+      const tail=new T.Group();tail.position.set(.31,.34,-.26);g.add(tail);
+      const curl=new T.CatmullRomCurve3([[0,0,0],[.79,.5,-.58],[1.4,1.6,-.79],[1.7,2.59,-.77],[1.43,2.98,-.57],[1.12,2.8,-.42]].map(p=>new T.Vector3(...p)));
+      const geo=new T.TubeGeometry(curl,52,1,20,false),attr=geo.attributes.position;
+      const point=new T.Vector3();
+      for(let i=0;i<=52;i++){
+        const t=i/52,c=curl.getPointAt(t),r=.055+Math.sin(Math.PI*t)**.58*(.33+.44*t);
+        for(let j=0;j<=20;j++){
+          const idx=i*21+j;
+          point.fromBufferAttribute(attr,idx).sub(c).multiplyScalar(r).add(c);
+          attr.setXYZ(idx,point.x,point.y,point.z);
+        }
+      }
+      geo.computeVertexNormals();
+      const puff=new T.Mesh(geo,mat(0x9e3209,{flat:false}));
+      tail.add(puff);g.userData.tail=tail;
+    }
+    Object.assign(g.userData,{head,arms,baseline:sy});
+    return g;
+  }
+  const bear=friend(true),squirrel=friend(false);
+  bear.position.set(BEAR.x-5.2,bearY,BEAR.z+1.2);
+  bear.rotation.y=-Math.PI/2-.5;
+  squirrel.position.set(SUM.x+3.6,sumY,SUM.z+3.4);
+  squirrel.rotation.y=Math.PI*.22;
+  for(const pet of [bear,squirrel]){
+    const p=pet.position;
+    p.y=new T.Raycaster(new T.Vector3(p.x,100,p.z),new T.Vector3(0,-1,0)).intersectObject(terrain)[0].point.y;
+    scene.add(pet);
+    const patch=oval(scene,0x433216,p.x,p.y+.014,p.z,1.13,.022,.77);
+    patch.material.transparent=true;patch.material.opacity=.29;patch.castShadow=false;
+  }
+  // Small touches on the existing doors, eaves and windows.
+  for(const r of [2.9,3.43]){
+    const eave=new T.Mesh(new T.TorusGeometry(r,.086,7,36),mat(0x912919));
+    eave.rotation.x=Math.PI/2;eave.position.y=6.6-r/3.7*3.2;sq.add(eave);
+  }
+  for(const [x,y,z] of [[1.91,1.08,2.21],[2.13,1.04,1.91]]){
+    oval(sq,0xe29628,x,y,z,.087,.087,.087);
+  }
+  for(const s of [-1,1]){
+    const trim=new T.Mesh(new T.BoxGeometry(.22,4.52,.18),mat(0x562d18));
+    trim.position.set(-3.5,2.22,s*2.92);bh.add(trim);
+  }
+  for(const [x,z] of [[SUM.x+2,SUM.z+4.7],[SUM.x+4.15,SUM.z+1.4],[26,34.2],[27.2,27.6]]){
+    for(let j=0;j<8;j++){
+      const X=x+Math.cos(j*2.4)*.76,Z=z+Math.sin(j*2.4)*.68,Y=H(X,Z);
+      oval(scene,0x467936,X,Y+.16,Z,.12,.44,.12).rotation.z=Math.sin(j)*.61;
+      const bloom=oval(scene,[0xfab82d,0xed714d,0xffefad][j%3],X,Y+.48,Z,.149,.193,.141);
+      bloom.rotation.z=j*.48;
+    }
+  }
+
   let charMood = 'normal';
   // 泪滴
   const tearMat = new T.MeshBasicMaterial({color:0x8fd3ff}); const tears = [];
@@ -205,10 +283,25 @@
   const paper = mat(0xfbf6ea, {x:{side:T.DoubleSide}});
   function mkBoat(color=0xfbf6ea, s=1){
     const g = new T.Group(); const m = color===0xfbf6ea ? paper : mat(color, {x:{side:T.DoubleSide}});
-    const sh = new T.Shape(); sh.moveTo(-1.15,.55); sh.lineTo(1.15,.55); sh.lineTo(.62,0); sh.lineTo(-.62,0); sh.closePath();
-    const hull = new T.Mesh(new T.ExtrudeGeometry(sh, {depth:.8, bevelEnabled:false}), m); hull.position.z = -.4; g.add(hull);
-    const sail = new T.Shape(); sail.moveTo(-.7,.55); sail.lineTo(.7,.55); sail.lineTo(0,1.45); sail.closePath();
-    const sl = new T.Mesh(new T.ExtrudeGeometry(sail, {depth:.5, bevelEnabled:false}), m); sl.position.z = -.25; sl.scale.set(1,1,1); g.add(sl);
+    // Folded hull, two raised tips and a triangular centre fold.
+    const inner = mat(0xf8d69a,{x:{side:T.DoubleSide}}),edges=[];
+    function face(a,b,c,material=m){
+      const geo = new T.BufferGeometry();
+      geo.setAttribute('position',new T.Float32BufferAttribute([...a,...b,...c],3));
+      geo.computeVertexNormals();g.add(new T.Mesh(geo,material));
+    }
+    const bow=[-1.45,.9,0],stern=[1.45,.9,0],peak=[0,1.32,0];
+    for(const sign of [-1,1]){
+      const l=[-.86,0,sign*.26],r=[.86,0,sign*.26],rim=[0,.46,sign*.66];
+      const a=[-.78,.12,0],b=[.78,.12,0],c=[0,.3,sign*.28];
+      face(bow,l,rim);face(l,r,rim);face(r,stern,rim);
+      face(a,c,peak,sign===1?inner:m);face(c,b,peak,sign===1?m:inner);
+      face(bow,a,l,inner);face(b,stern,r,inner);
+      edges.push(...bow,...rim,...rim,...stern,...rim,...l,...rim,...r,...peak,...a,...peak,...b);
+    }
+    const crease=new T.BufferGeometry();
+    crease.setAttribute('position',new T.Float32BufferAttribute(edges,3));
+    g.add(new T.LineSegments(crease,new T.LineBasicMaterial({color:0xb97939})));
     g.traverse(o=>{ if(o.isMesh) o.castShadow = true; }); g.scale.setScalar(s); g.rotation.order = 'YXZ'; return g;
   }
   const KCOLS = [[0xe94e3c,0xf6c445,0x3fa7e0,0x58b368],[0xf08a3c,0xffffff,0xe94e3c,0xffd24a],[0x7b6cf0,0x3fc1c9,0xf28cb1,0xffd24a],[0x3fa7e0,0xffffff,0xe94e3c,0x3fa7e0],[0xf6c445,0xe94e3c,0xf6c445,0xe94e3c]];
@@ -263,7 +356,13 @@
   /* ---------- 镜头 ---------- */
   const V = (x,y,z)=>new T.Vector3(x,y,z);
   const VIEWS = {
-    overview:{ t:V(0,16,0),  d:135, yaw:-.62, pitch:.4 },
+    reading: { t:V(26.3,4.5,31), d:19.2, yaw:-1.99, pitch:.17 },
+    overview:{ t:V(0,28,0), d:148, yaw:-.62, pitch:.32 },
+    bear:    { t:V(26.3,4.5,31), d:13.8, yaw:-1.99, pitch:.17 },
+    squirrel:{ t:V(-26.2,sumY+1.8,-28.2), d:10.5, yaw:.94, pitch:.13 },
+    tree:    { t:V(30,8.6,22), d:18, yaw:-.31, pitch:.19 },
+    wish:    { t:V(25,35,28), d:38, yaw:-.68, pitch:-.074 },
+    roof:    { t:V(-30,sumY+4,-32), d:18, yaw:.44, pitch:.48 },
     valley:  { t:V(4,14,4),  d:86, yaw:-.8, pitch:.3 },
     summit:  { t:V(SUM.x+3, sumY+3, SUM.z+3), d:27, yaw:.7, pitch:.26 },
     foot:    { t:V(BEAR.x-4, 6, BEAR.z-3), d:34, yaw:-1.25, pitch:.22 },
@@ -290,26 +389,45 @@
 
   /* ---------- 点选 ---------- */
   const ray = new T.Raycaster(), mv = new T.Vector2();
-  const HOT = [ {name:'squirrel', obj:squirrel, tip:'松鼠：住在山顶。'}, {name:'squirrelHouse', obj:sq, tip:'松鼠家在山顶上。'}, {name:'bear', obj:bear, tip:'小熊：住在山脚。'}, {name:'bearHouse', obj:bh, tip:'小熊家在山脚，小溪正好从门口流过。'}, {name:'tree', obj:bigTree, tip:'小熊家门口的大树。'}, {name:'stream', obj:null, tip:'山上的小溪往下流。'} ];
-  const tipEl = document.getElementById('tip');
+  const HOT = [ {name:'squirrel', obj:squirrel}, {name:'squirrelHouse', obj:sq}, {name:'bear', obj:bear}, {name:'bearHouse', obj:bh}, {name:'tree', obj:bigTree}, {name:'stream', obj:null} ];
+
   function hit(e){ mv.set(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1); ray.setFromCamera(mv, camera);
     for(const h of HOT){ if(h.obj && ray.intersectObject(h.obj, true).length) return h; }
     const ti = ray.intersectObject(terrain); if(ti.length){ const p = ti[0].point; if(streamDist(p.x,p.z)[0] < 3) return HOT[5]; } return null; }
-  function hover(e){ const h = hit(e); cv.style.cursor = h ? 'pointer' : 'grab'; if(tipEl){ if(h){ tipEl.textContent = h.tip; tipEl.style.left = e.clientX+'px'; tipEl.style.top = e.clientY+'px'; tipEl.classList.add('on'); } else tipEl.classList.remove('on'); } }
+  function hover(e){cv.style.cursor=hit(e)?'pointer':'grab';}
   function pick(e){ const h = hit(e); if(!h) return; if(h.name==='bear'||h.name==='bearHouse') jump(bear); if(h.name==='squirrel'||h.name==='squirrelHouse') jump(squirrel); API.onPick && API.onPick(h.name); }
-  function jump(o){ const y0 = o.position.y; anim(600, k=>{ o.position.y = y0 + Math.sin(k*Math.PI)*1.4; }); }
+  function jump(o){ o.userData.waveUntil=performance.now()+2300;const y0 = o.position.y; anim(600, k=>{ o.position.y = y0 + Math.sin(k*Math.PI)*1.4; }); }
 
   /* ---------- 纸船旅行 ---------- */
   const travelers = new Set();
   let uDoor = 0; { let m = 1e9; const dp = sCurve2.points[DOOR_I]; for(let i=0;i<=400;i++){ const p = sSamp[i]; const d = (p.x-dp.x)**2+(p.z-dp.z)**2; if(d<m){ m=d; uDoor = i/400; } } }
   function streamAt(u){ const f = clamp(u,0,1)*400, i = Math.floor(f), k = f-i; const a = sSamp[Math.min(i,400)], b = sSamp[Math.min(i+1,400)]; const y = lerp(waterY[Math.min(i,400)], waterY[Math.min(i+1,400)], k); return new T.Vector3(lerp(a.x,b.x,k), y, lerp(a.z,b.z,k)); }
+  // Pause and seek on one route without recreating geometry.
+  let route=null;
+  function trace(ms,update){
+    return new Promise(resolve=>{
+      route={ms,update,resolve,progress:0,paused:false};
+      update(0);
+    });
+  }
+  API.pauseRoute = paused=>{if(route)route.paused=paused};
+  API.seek = k=>{
+    if(!route)return;
+    route.progress=clamp(k,0,1);route.update(route.progress);
+  };
   API.sendBoat = function(o={}){
     const boat = mkBoat(0xfbf6ea, 1.15); scene.add(boat); travelers.add(boat);
     if(o.gift==='pinecone'){ const pc = mkPinecone(); pc.position.set(0,.55,0); boat.add(pc); }
     if(o.note){ const n = label(o.note, {size:44, h:.75, bg:'#fffdf5', stroke:'#c9a77a'}); n.position.set(0, 2.6, 0); boat.add(n); boat.userData.note = n; }
     const u0 = 0, u1 = o.to ?? uDoor, ms = o.ms || 11000; const doFollow = o.follow !== false;
     if(doFollow) follow = { obj:boat, kind:'boat' };
-    return anim(ms, k=>{ const u = lerp(u0, u1, ease(k)); const p = streamAt(u), q = streamAt(Math.min(1,u+.01)); boat.position.set(p.x, p.y+.05+Math.sin(performance.now()*.004)*.06, p.z); boat.rotation.y = Math.atan2(q.x-p.x, q.z-p.z) + Math.PI/2; boat.rotation.z = Math.sin(performance.now()*.003)*.08; })
+    return trace(ms, k=>{
+      const u = lerp(u0,u1,k*.68+ease(k)*.32);
+      const p = streamAt(u), q = streamAt(Math.min(1,u+.009));
+      boat.position.set(p.x,p.y+.16,p.z);
+      boat.rotation.y = Math.atan2(q.x-p.x, q.z-p.z) + Math.PI/2;
+      boat.rotation.z = Math.atan2(p.y-q.y,Math.hypot(q.x-p.x,q.z-p.z))*.76+Math.sin(k*47)*.04;
+    })
       .then(()=>{ if(follow && follow.obj===boat){ orbitFrom(lastLook); follow = null; } return boat; });
   };
   /* ---------- 风筝飞行 ---------- */
@@ -323,13 +441,19 @@
     const path = new T.CatmullRomCurve3([start.clone().add(V(0,1,0)), V(BEAR.x-10, 24, BEAR.z-14), V(8, 48, -4), V(-12, 62, -20), V(end.x+6, end.y+10, end.z+4), end]);
     const line = new T.Line(new T.BufferGeometry().setFromPoints([start, start]), new T.LineBasicMaterial({color:0xffffff, transparent:true, opacity:.85})); scene.add(line); strings.push(line); travelers.add(line);
     if(o.follow !== false) follow = { obj:k, kind:'kite' };
-    return anim(o.ms || 10000, t=>{ const p = path.getPointAt(ease(t)); k.position.copy(p); k.lookAt(camera.position); k.rotateZ(Math.sin(performance.now()*.002)*.12);
+    return trace(o.ms || 10000, t=>{ const p = path.getPointAt(t*.6+ease(t)*.4); k.position.copy(p); k.lookAt(camera.position); k.rotateZ(Math.sin(performance.now()*.002)*.12);
       const holder = t<.9 ? bear.position.clone().add(V(.5,2.4,.6)) : squirrel.position.clone().add(V(0,1.8,.6)); line.geometry.setFromPoints([holder, k.position.clone().add(V(0,-1.2,0))]); })
       .then(()=>{ if(follow && follow.obj===k){ orbitFrom(lastLook); follow = null; } return k; });
   };
   /* ---------- 树上的风筝 / 屋顶的纸船 ---------- */
-  const treeKites = []; [[-1.5,8.2,2.6],[2.4,7.2,2.4],[-2.8,7,-.2],[.4,10.6,2],[2.8,9,-.6],[-1,9.8,-2.4],[1.6,6.2,-2.2]].forEach((p,i)=>{ const k = mkKite(KCOLS[i%5], .55, false); k.position.set(...p); k.rotation.set(-.2, i, .3*(i%2?1:-1)); k.visible = false; bigTree.add(k); treeKites.push(k); });
-  const roofB = []; for(let i=0;i<7;i++){ const a = i/7*Math.PI*2 + .3; const b = mkBoat(0xfbf6ea, .85); const r = 2.3 - (i%2)*.7; b.position.set(Math.cos(a)*r, 4.7 + (i%2)*.8, Math.sin(a)*r); b.rotation.y = -a; b.rotation.z = .35; b.visible = false; sq.add(b); roofB.push(b); }
+  const treeKites = [];
+  [[-1.5,5.7,3.2],[1.9,5.5,3.3],[-3.47,7.2,2.0],[.26,8.18,3.63],[3.7,7.6,3.08],[-2.24,9.42,2.9],[1.78,10.54,2.45]].forEach((p,i)=>{
+    const k=mkKite(KCOLS[i%5],.55,false);
+    k.position.set(...p);k.rotation.set(-.15,-.31,.31*(i%2?1:-1));
+    const twine=new T.Line(new T.BufferGeometry().setFromPoints([V(0,1.7,0),V(0,3.6,-2)]),new T.LineBasicMaterial({color:0x854223}));
+    k.add(twine);k.visible=false;bigTree.add(k);treeKites.push(k);
+  });
+  const roofB = []; for(let i=0;i<7;i++){ const a = i/7*Math.PI*2 + .3; const b = mkBoat(0xfbf6ea, .85); const r = 2.3 - (i%2)*.7; b.position.set(Math.cos(a)*r, 6.6-r*3.2/3.7+.08, Math.sin(a)*r); b.rotation.y = -a; b.rotation.z = .35; b.visible = false; sq.add(b); roofB.push(b); }
   API.hangKites = n => treeKites.forEach((k,i)=>{ const v = i<n; if(v && !k.visible){ k.visible = true; k.scale.setScalar(.01); anim(500, t=>k.scale.setScalar(.55*ease(t))); } else if(!v) k.visible = false; });
   API.roofBoats = n => roofB.forEach((b,i)=>{ const v = i<n; if(v && !b.visible){ b.visible = true; b.scale.setScalar(.01); anim(500, t=>b.scale.setScalar(.85*ease(t))); } else if(!v) b.visible = false; });
   API.chars = m => { charMood = m; };
@@ -339,16 +463,39 @@
     const w = {s, kind, t0:performance.now(), u:.08+rand()*.15, ph:rand()*6, base:V(lastLook.x-24+rand()*20, lastLook.y+6+rand()*12, lastLook.z-6+rand()*12)}; words.push(w); return s; };
   /* ---------- 心愿风筝 & 终章 ---------- */
   const wishes = [];
-  API.wish = text => { const k = mkKite(KCOLS[(wishes.length+1)%5], 2.3); const n = label(text, {size:46, h:1.8, bg:'#fffdf5', stroke:'#e94e3c'}); n.position.set(0,-6.8,0); k.add(n); scene.add(k);
-    const start = bear.position.clone().add(V(0,3,0)); const i = wishes.length; const end = V(-40 + (i%5)*20 + rand()*6, 44 + (i%3)*8 + rand()*4, -22 + ((i/5)|0)*10);
-    const w = {k, end, ph:rand()*6, ready:false}; wishes.push(w); const path = new T.CatmullRomCurve3([start, V((start.x+end.x)/2+10, 26, (start.z+end.z)/2+8), end]);
-    anim(4200, t=>{ k.position.copy(path.getPointAt(ease(t))); }).then(()=>w.ready = true); return k; };
+  API.wish = text => {
+    API.clearWishes();
+    const k=mkKite(KCOLS[1],1.84);
+    if(text){
+      const n=label(text,{size:56,h:Math.min(4,1.38*text.split('\n').length),bg:'#fffdf5',stroke:'#d75a35'});
+      n.position.set(0,-4.1,.34);k.add(n);
+    }
+    scene.add(k);
+    const end=V(25,39,28),start=bear.position.clone().add(V(0,3,0));
+    const w={k,end,ph:rand()*6,ready:false};wishes.push(w);
+    const path=new T.CatmullRomCurve3([start,V(34,26,25),end]);
+    anim(3000,t=>k.position.copy(path.getPointAt(ease(t)))).then(()=>w.ready=true);
+    return k;
+  };
   let fin = null;
   API.finale = on => { if(fin){ fin.forEach(o=>scene.remove(o)); fin = null; } if(!on) return; fin = [];
     for(let i=0;i<34;i++){ const k = mkKite(KCOLS[i%5], 1+rand()*.8); k.position.set(-90+rand()*180, 38+rand()*40, -80+rand()*120); k.userData.base = k.position.clone(); k.userData.fin = true; scene.add(k); fin.push(k); }
     for(let i=0;i<8;i++){ const b = mkBoat(0xfbf6ea, 1); b.userData.u = i/8; b.userData.finBoat = true; scene.add(b); fin.push(b); } };
-  API.reset = () => { travelers.forEach(o=>scene.remove(o)); travelers.clear(); words.length = 0; strings.length = 0; follow = null; };
-  API.clearWishes = () => { wishes.forEach(w=>scene.remove(w.k)); wishes.length = 0; };
+  function removeObject(o){
+    scene.remove(o);
+    const k=kites.indexOf(o);
+    if(k!==-1)kites.splice(k,1);
+    o.traverse(node=>{
+      if(!node.isSprite)node.geometry?.dispose();
+      if(node.material&&node.material!==paper){node.material.map?.dispose();node.material.dispose()}
+    });
+  }
+  API.reset = () => {
+    follow = null;
+    if(route){route.resolve();route=null}
+    travelers.forEach(removeObject); travelers.clear(); words.length=0; strings.length=0;
+  };
+  API.clearWishes = () => { wishes.forEach(w=>removeObject(w.k)); wishes.length = 0; };
   API.showWishes = on => wishes.forEach(w=>w.k.visible = !!on);
   API.cut = (name, side=0) => { API.view(name, side); const v = VIEWS[name]||VIEWS.overview; cam.t.copy(v.t); cam.d = v.d; cam.yaw = v.yaw; cam.pitch = v.pitch; cam.side = side; };
 
@@ -357,6 +504,7 @@
   const right = new T.Vector3(), upv = new T.Vector3(0,1,0);
   function loop(now){
     requestAnimationFrame(loop);
+    if(document.body.classList.contains("static")){last=now;return}
     const dt = clamp(now-last, 0, 50); last = Math.max(last, now); const k = 1-Math.pow(.002, dt/1000), km = 1-Math.pow(.15, dt/1000);
     // 心情插值
     cur.top.lerp(_c.set(want.top), km); cur.bot.lerp(_c.set(want.bot), km); cur.sun.lerp(_c.set(want.sun), km);
@@ -368,21 +516,38 @@
     bh.userData.win.emissiveIntensity = cur.glow*1.2; sq.userData.win.material.emissiveIntensity = cur.glow*1.2;
     leaves.material.opacity = cur.leaves;
     // 镜头
+    if(route&&!route.paused){
+      route.progress=Math.min(1,route.progress+Math.min(140,now-(route.last||now))/route.ms);
+      route.update(route.progress);API.onProgress?.(route.progress);
+      if(route.progress===1){route.resolve();route=null}
+    }
+    if(route)route.last=now;
+    const narrow=camera.aspect<1.05;
+    if(wv.side&&narrow){
+      camera.setViewOffset(innerWidth,innerHeight,0,innerHeight*.209,innerWidth,innerHeight);
+    }else if(camera.view?.enabled)camera.clearViewOffset();
     if(follow){
-      const o = follow.obj.position; let pos, look;
-      if(follow.kind==='boat'){ const fwd = V(Math.sin(follow.obj.rotation.y - Math.PI/2), 0, Math.cos(follow.obj.rotation.y - Math.PI/2)); const perp = V(-fwd.z, 0, fwd.x); pos = o.clone().addScaledVector(fwd, -9).addScaledVector(perp, 10).add(V(0, 8, 0)); pos.y = Math.max(pos.y, baseH(pos.x,pos.z)+5); look = o.clone().addScaledVector(fwd, 4).add(V(0,1,0)); }
-      else { pos = o.clone().add(V(14, -4, 18)); look = o.clone(); }
-      right.subVectors(look, pos).cross(upv).normalize(); const so = right.multiplyScalar(-wv.side*9); pos.add(so); look.add(so);
-      camera.position.lerp(pos, 1-Math.pow(.02, dt/1000)); lastLook.lerp(look, 1-Math.pow(.01, dt/1000)); camera.lookAt(lastLook);
+      const water=follow.kind==='boat',o=follow.obj.position;
+      const delta=water?V(-5.1,7.1,6.7):V(8.6,1.5,12.2);
+      delta.applyAxisAngle(upv,uy).multiplyScalar(ud);
+      camera.position.copy(o).add(delta);
+      camera.position.y=Math.max(baseH(camera.position.x,camera.position.z)+3,camera.position.y+up*9);
+      lastLook.copy(o);lastLook.y+=water ? .66 : 0;
+      const d=camera.position.distanceTo(lastLook);
+      const shift=right.subVectors(lastLook,camera.position).cross(upv).normalize()
+        .multiplyScalar(-(wv.side&&!narrow ? .5 : 0)*d*.387*camera.aspect);
+      camera.position.add(shift);lastLook.add(shift);
+      camera.lookAt(lastLook);
+      if(!water){follow.obj.lookAt(camera.position);follow.obj.rotateZ(Math.sin((route?.progress||0)*22)*.12)}
     } else {
       cam.t.lerp(wv.t, k); cam.d = lerp(cam.d, wv.d*ud, k); cam.pitch = lerp(cam.pitch, clamp(wv.pitch+up, .02, 1.35), k); cam.side = lerp(cam.side, wv.side, k);
       cam.yaw = lerp(cam.yaw, wv.yaw+uy, k);
       const yaw = cam.yaw + Math.sin(now*.00009)*.03, ph = cam.pitch;
       const pos = V(cam.t.x + Math.sin(yaw)*Math.cos(ph)*cam.d, cam.t.y + Math.sin(ph)*cam.d, cam.t.z + Math.cos(yaw)*Math.cos(ph)*cam.d);
-      right.subVectors(cam.t, pos).cross(upv).normalize(); const off = right.multiplyScalar(-cam.side*cam.d*.36);
+      right.subVectors(cam.t, pos).cross(upv).normalize(); const off = right.multiplyScalar(narrow ? 0 : -cam.side*cam.d*.36*camera.aspect/1.778);
       camera.position.copy(pos).add(off); lastLook.copy(cam.t).add(off); camera.lookAt(lastLook);
     }
-    sq.userData.lbl.visible = camera.position.distanceTo(sq.position) > 48; bh.userData.lbl.visible = camera.position.distanceTo(bh.position) > 48;
+    
     sky.position.copy(camera.position); skyU.camPos.value.copy(camera.position); stars.position.copy(camera.position);
     sun.position.copy(cam.t).add(V(-90,140,90)); sun.target.position.copy(cam.t);
     // 动画
@@ -401,11 +566,17 @@
     [bear, squirrel].forEach((c,i)=>{ const h = c.userData.head; let tilt = 0, bb = .04;
       if(charMood==='sad'||charMood==='cry0'){ tilt = .35; bb = .01; } if(charMood==='happy'){ bb = .12; }
       h.rotation.x = lerp(h.rotation.x, tilt, .05); c.children[0].position.y = (i?1.05:1.45) + bob*bb;
-      if(c.userData.tail) c.userData.tail.rotation.x = Math.sin(now*.003)*.12; });
+      h.rotation.y = Math.sin(now*.001+i)*.095;
+      c.userData.arms.forEach((arm,j)=>{
+        const wave = (j===1 && charMood!=='sad' && (now%7600<2150 || c.userData.waveUntil>now));
+        arm.rotation.z=lerp(arm.rotation.z,(j?1:-1)*(wave ? 2.2+Math.sin(now*.011)*.34 : .42+bob*.08),.14);
+      });
+      if(c.userData.tail)c.userData.tail.rotation.z=Math.sin(now*.0028)*.09; });
     if(charMood==='cry' && Math.random()<dt*.012) spawnTear(squirrel);
     for(let i=tears.length-1;i>=0;i--){ const t = tears[i]; t.life -= dt/1000; t.m.position.y -= dt*.0035; t.m.position.add(t.m.userData.v); if(t.life<=0){ scene.remove(t.m); tears.splice(i,1); } }
     // 风筝尾巴
     kites.forEach(kk=>updateTail(kk, now));
+    treeKites.forEach((kk,i)=>{if(kk.visible)kk.rotation.z=(i%2?1:-1)*.24+Math.sin(now*.002+i)*.069;});
     // 漂 / 飘 的字
     words.forEach(w=>{ if(w.kind==='water'){ w.u = Math.min(.97, w.u + dt*.000025); const p = streamAt(w.u); w.s.position.set(p.x, p.y+2.2+Math.sin(now*.003+w.ph)*.25, p.z); }
       else { const t = (now-w.t0)*.001; w.s.position.set(w.base.x + Math.sin(t*.4+w.ph)*8 + (t%30)*.5, w.base.y + Math.sin(t*1.3+w.ph)*2.5, w.base.z + Math.cos(t*.3+w.ph)*6); } });
@@ -418,3 +589,4 @@
   API._d = { camera, scene, bear, squirrel, bh, sq, cam };
   API.ready = true;
 })();
+

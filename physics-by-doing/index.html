@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<title>立足“做中学”，让学生爱上物理 · 单琦</title>
+<meta name="theme-color" content="#06121e">
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<script>window.asset=name=>'assets/'+name</script>
+</head>
+<body>
+<div id="ambient" aria-hidden="true"><div class="lines"></div><canvas id="light"></canvas><div class="floor"></div></div>
+<header>
+ <button id="school" aria-label="宝鸡市渭滨第一学校 · 回到封面"><img alt="宝鸡市渭滨第一学校"></button>
+ <nav id="tools">
+  <button id="lab" title="3D 实验室" aria-label="3D 实验室"><i data-icon="flask"></i>3D<span>实验室</span></button>
+  <button id="notes" title="本页讲稿" aria-label="本页讲稿"><i data-icon="book-2"></i><span>讲稿</span></button>
+  <button id="type" title="调节字号" aria-label="调节字号" aria-expanded="false"><i data-icon="text-size"></i><span>字号</span></button>
+  <button id="full" title="全屏" aria-label="全屏"><i data-icon="maximize"></i></button>
+ </nav>
+</header>
+<section id="fontBox" hidden>
+ <div><label for="range">课堂字号</label><output id="viewSize">100%</output><button id="hideType" aria-label="关闭"><i data-icon="x"></i></button></div>
+ <div><button aria-label="减小字号" data-by="-5"><i data-icon="minus"></i></button><input id="range" type="range" min="100" max="160" step="5" value="100"><button aria-label="放大字号" data-by="5"><i data-icon="plus"></i></button></div>
+ <div><button data-set="100">标准</button><button data-set="130">大字</button><button data-set="160">超大</button></div>
+</section>
+<main id="main"><div class="loading">立足“做中学”，让学生爱上物理<span>正在准备实验室…</span></div></main>
+<section id="bench" hidden>
+ <div class="benchhead"><div id="labMenu"><button data-model="optics">光具座</button><button data-model="tester">验电笔</button><button data-model="scope">示波器</button></div>
+ <button id="leave"><i data-icon="x"></i>返回报告</button></div>
+ <div id="labCaption"></div><div id="work"></div><div id="labControls"></div>
+</section>
+<div id="apparatus"><canvas id="gl" aria-label="三维仪器，可拖动旋转"></canvas><img id="backup" alt="实验示意" hidden></div>
+<footer>
+ <button id="menu"><i data-icon="layout-grid"></i>目录</button>
+ <nav id="chapters" aria-label="报告章节"></nav>
+ <div class="paging"><button id="prev" aria-label="上一页" title="上一页"><i data-icon="arrow-left"></i></button><div id="count"><b>01</b> <em>/</em> 34</div><button id="next" aria-label="下一页" title="下一页"><i data-icon="arrow-right"></i></button></div>
+ <div id="rail"></div>
+</footer>
+<dialog id="modal" aria-labelledby="modalTitle"><div class="cap"><h2 id="modalTitle"></h2><button id="close" title="关闭" aria-label="关闭"><i data-icon="x"></i></button></div><div id="pane"></div></dialog>
+<script src="three.min.js"></script>
+<script src="icons.js"></script>
+<script src="optics.js"></script>
+<script src="tester.js"></script>
+<script src="scope.js"></script>
+<script src="data.js"></script>
+<script src="fallback.js"></script>
+<script src="workshop.js"></script>
+<script src="pages.js"></script>
+<script src="atmosphere.js"></script>
+<script src="app.js"></script></body></html>

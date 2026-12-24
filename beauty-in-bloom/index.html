@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#fbf6e8">
+<title>向美而生 以美致远 · 为孩子铺就人生底色</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="main.css">
+<script>window.srcFor=n=>'assets/'+n</script>
+</head>
+<body>
+<div id="painting" aria-hidden="true">
+ <div class="sky"></div><div id="solar"></div><div class="skyWash"></div>
+ <div class="ridge far"></div><div class="ridge middle"></div>
+ <canvas id="river"></canvas>
+ <div class="ridge close"></div><div class="ridge near"></div>
+ <div class="shade"></div>
+ <div id="still"></div><canvas id="gl"></canvas><div class="texture"></div>
+</div>
+<header class="tools">
+ <button id="brand" title="回到封面" aria-label="宝鸡市渭滨第一学校，回到封面"><img id="mark" alt=""><img id="school" alt=""></button>
+ <nav id="toolbox">
+  <button id="look" title="3D 赏景" aria-label="3D 赏景"><i data-i="mountain"></i>3D<span>赏景</span></button>
+  <button id="notes" title="本页讲稿" aria-label="本页讲稿"><i data-i="page"></i><span>讲稿</span></button>
+  <button id="type" aria-controls="sizePanel" aria-expanded="false" aria-label="调整字号"><i data-i="text"></i><span>字号</span></button>
+  <button id="fs" title="全屏" aria-label="全屏"><i data-i="full"></i></button>
+ </nav>
+</header>
+<section id="sizePanel" hidden aria-label="字号调节">
+ <div class="flex"><strong>课堂字号</strong><output id="pct">100%</output><button id="shutType" aria-label="关闭"><i data-i="close"></i></button></div>
+ <div class="flex"><button data-step="-5" aria-label="缩小字号"><i data-i="minus"></i></button><input id="textRange" aria-label="字号百分比" type="range" min="100" max="160" value="100" step="5"><button data-step="5" aria-label="放大字号"><i data-i="plus"></i></button></div>
+ <div class="flex"><button data-size="100">标准</button><button data-size="130">大字</button><button data-size="160">超大</button></div>
+</section>
+<main id="page"></main>
+<footer>
+ <button id="menu"><i data-i="list"></i>目录</button>
+ <nav id="chapters" aria-label="章节"></nav>
+ <div id="pager"><button id="prev" aria-label="上一页" title="上一页"><i data-i="left"></i></button><span id="count"><b>01</b><em>/</em>19</span><button id="next" aria-label="下一页" title="下一页"><i data-i="right"></i></button></div>
+</footer>
+<div id="explore" hidden>
+ <div id="modes"><button id="flora">玉兰花开</button><button id="exhibit">校园画廊</button></div>
+ <button id="return"><i data-i="left"></i>返回课件</button>
+</div>
+<div id="artBar" hidden>
+ <div id="artMeta"><span id="artCount"></span><h2 id="artLabel"></h2></div>
+ <div class="exhibitNav"><button id="artPrev" class="round" aria-label="前一幅"><i data-i="left"></i></button><button id="artJump"></button><button id="artNext" class="round" aria-label="后一幅"><i data-i="right"></i></button></div>
+</div>
+<div class="viewBar" hidden>
+ <div id="viewHelp">拖动旋转花枝</div>
+ <label for="bloom">含苞</label><input type="range" min="0" max="100" step="1" id="bloom" aria-label="玉兰开合"><label for="bloom">盛开</label>
+ <button id="auto"><i data-i="play"></i>花开</button>
+ <button id="reset"><i data-i="reset"></i>复位</button>
+</div>
+<dialog id="panel" aria-labelledby="panelTitle">
+ <div class="dhead"><h2 id="panelTitle"></h2><button id="close" title="关闭" aria-label="关闭"><i data-i="close"></i></button></div>
+ <section id="inside"></section>
+</dialog>
+<script src="three.min.js"></script>
+<script src="magnolia.js"></script>
+<script src="crane.js"></script>
+<script src="gallery.js"></script>
+<script src="garden.js"></script>
+<script src="content.js"></script>
+<script src="app.js"></script>
+</body></html>

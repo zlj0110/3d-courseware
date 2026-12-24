@@ -24,6 +24,23 @@
   const cross=(a,b,c)=>(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x);
   const fmt = v => (Math.round(v*10)/10).toFixed(1).replace(/\.0$/,'');
   function lineLen(a,b){ return len(sub(a,b)); }
+  // 过 V 沿单位方向 u 作直线，取落在矩形 box 内的两个端点。
+  // 用于把辅助平行线一直画到画布边缘，确保真正穿过三角形的三条边，又不会溢出画布。
+  // 返回 [负向端点, 正向端点]，保持原有端点方向语义（搬运角所贴的射线方向不变）。
+  function spanInBox(V, u, box){
+    const [x0,y0,x1,y1] = box;
+    let t0 = -Infinity, t1 = Infinity;
+    if(Math.abs(u.x) > 1e-9){
+      const ax = (x0 - V.x)/u.x, bx = (x1 - V.x)/u.x;
+      t0 = Math.max(t0, Math.min(ax,bx)); t1 = Math.min(t1, Math.max(ax,bx));
+    } else if(V.x < x0 || V.x > x1) return [V, V];
+    if(Math.abs(u.y) > 1e-9){
+      const ay = (y0 - V.y)/u.y, by = (y1 - V.y)/u.y;
+      t0 = Math.max(t0, Math.min(ay,by)); t1 = Math.min(t1, Math.max(ay,by));
+    } else if(V.y < y0 || V.y > y1) return [V, V];
+    if(!isFinite(t0) || !isFinite(t1) || t1 <= t0) return [V, V];
+    return [add(V, mul(u, t0+7)), add(V, mul(u, t1-7))];
+  }
 
   // 通用：三角形拖拽合法性
   function validTri(t, box){
@@ -76,19 +93,34 @@
   function cutPaste(root){
     const svg = root.querySelector('svg'); svg.innerHTML = '';
     const msg = root.querySelector('.cp-msg');
+    const readings = [...root.querySelectorAll('.cp-deg span')];
+    const total = root.querySelector('.cut-sum output');
+    function updateReadings(){
+      // Compute the sum from the actual angles before rounding.
+      const degrees = wedges.map(w=>deg(w.span));
+      const sum = degrees.reduce((a,b)=>a+b,0);
+      // Allocate leftover tenths by the largest remainders to keep the displayed sum consistent.
+      const tenths = degrees.map(d=>Math.floor(d*10));
+      const left = Math.round(sum*10)-tenths.reduce((a,b)=>a+b,0);
+      const remainder = i=>degrees[i]*10-tenths[i];
+      const order = [0,1,2].sort((a,b)=>remainder(b)-remainder(a));
+      for(let j=0;j<left;j++) tenths[order[j]]++;
+      readings.forEach((el,i)=>{el.textContent='∠'+wedges[i].key+' ≈ '+fmt(tenths[i]/10)+'°'});
+      total.textContent=fmt(sum)+'°';
+    }
     const box = [40, 40, 440, 470];
     const t = { A:P(250,90), B:P(80,380), C:P(420,380) };
     const base = S('g',{}, svg), ui = S('g',{}, svg), wl = S('g',{}, svg), hl = S('g',{}, svg);
     // 目标直线
     const Pt = P(640, 380);
-    const tl = S('g',{}, svg);
+    const tl = S('g',{class:'cut-target'}, svg);
     S('line',{x1:470, y1:Pt.y, x2:790, y2:Pt.y, stroke:COL.ink, 'stroke-width':3, 'stroke-linecap':'round'}, tl);
     S('circle',{cx:Pt.x, cy:Pt.y, r:6, fill:COL.gold}, tl);
     const tgtHint = S('circle',{cx:Pt.x, cy:Pt.y, r:44, fill:'none', stroke:COL.gold, 'stroke-dasharray':'6 6', opacity:.7}, tl);
     const tgtTxt = S('text',{x:Pt.x, y:Pt.y+46, 'text-anchor':'middle', class:'cn', 'font-size':18, fill:'#9fb0d6'}, tl); tgtTxt.textContent = '把三个角拖到这里拼一拼';
     const done = S('g',{opacity:0}, svg);
     const R = 74;
-    let state = 'paper', filled = 0, wedges = [];
+    let state = 'paper', filled = 0, wedges = [], run = 0, auto = false, cutting = null;
     const H = makeHandles(svg, hl, t, ['A','B','C'], box, draw);
     function draw(){
       base.innerHTML = '';
@@ -101,14 +133,14 @@
         defs.forEach(([v,p,q])=>{
           const s = sector(t[v],t[p],t[q]);
           const w = wedge(wl, R, s.span, COL[v], '∠'+v, {fs:18});
+          w.g.querySelector('text').classList.add('cut-label');
           w.place(t[v], s.a0); w.key=v; w.V=t[v]; w.a0=s.a0; w.span=s.span; w.slot=false; wedges.push(w);
           // 剪刀线
           S('path',{d:arcD(t[v], R, s.a0, s.span), fill:'none', stroke:'#2a3354', 'stroke-width':2, 'stroke-dasharray':'5 5'}, base);
         });
       }
       H.update(); hl.style.display = state==='paper' ? '' : 'none';
-      const sum = wedges.reduce((s,w)=>s+deg(w.span),0);
-      root.querySelector('.cp-deg').innerHTML = wedges.map(w=>`<span class="c${w.key}">∠${w.key} ≈ ${fmt(deg(w.span))}°</span>`).join('　');
+      updateReadings();
     }
     // defs
     const defs = S('defs',{}, svg); const f = S('filter',{id:'paperShadow', x:'-20%', y:'-20%', width:'140%', height:'140%'}, defs);
@@ -118,22 +150,41 @@
     function enableDrag(w){
       w.g.style.cursor = 'grab';
       w.g.addEventListener('pointerdown', e=>{
-        if(state!=='cut' || w.slot) return; e.preventDefault(); w.g.setPointerCapture(e.pointerId);
+        if(state!=='cut' || w.slot || auto || w.dragging) return;
+        e.preventDefault();
         const st = svgPt(svg,e), v0 = {...w.V};
+        // Reparent first so that the browser keeps pointer capture during the drag.
         wl.appendChild(w.g);
-        const mv = ev=>{ const p = svgPt(svg,ev); w.V = P(v0.x+p.x-st.x, v0.y+p.y-st.y); w.place(w.V, w.a0); };
-        const up = ()=>{ w.g.removeEventListener('pointermove',mv); w.g.removeEventListener('pointerup',up);
-          if(lineLen(w.V,Pt) < 70) snap(w); };
-        w.g.addEventListener('pointermove',mv); w.g.addEventListener('pointerup',up);
+        w.g.setPointerCapture(e.pointerId); w.dragging = true;
+        const mv = ev=>{
+          if(ev.pointerId!==e.pointerId || w.slot) return;
+          const p=svgPt(svg,ev);
+          w.V=P(v0.x+p.x-st.x,v0.y+p.y-st.y); w.place(w.V,w.a0);
+        };
+        const up = ev=>{
+          if(ev.pointerId!==e.pointerId) return;
+          w.dragging=false;
+          w.g.removeEventListener('pointermove',mv);
+          w.g.removeEventListener('pointerup',up);
+          w.g.removeEventListener('pointercancel',up);
+          if(ev.type==='pointercancel'){w.V=v0;w.place(v0,w.a0);return}
+          if(state==='cut' && lineLen(w.V,Pt)<70) snap(w);
+        };
+        w.g.addEventListener('pointermove',mv);
+        w.g.addEventListener('pointerup',up);
+        w.g.addEventListener('pointercancel',up);
       });
     }
     async function snap(w, ms=500){
+      if(state!=='cut'||w.slot||w.dragging) return;
+      const id=run;
       w.slot = true; const a0t = -(filled + w.span); filled += w.span;
       const V0 = {...w.V}, r0 = w.a0; let dr = a0t - r0; dr = ((dr+PI)%TAU+TAU)%TAU - PI;
       await tween(ms, k=>{ w.V = lerp(V0, Pt, k); const lift = Math.sin(k*PI)*-60; w.place(P(w.V.x, w.V.y+lift*(1-k)), r0+dr*k); });
-      w.V = Pt; w.a0 = r0+dr; w.place(Pt, w.a0);
-      if(wedges.every(x=>x.slot)) finish();
-      else msg.innerHTML = `已拼好 ${wedges.filter(x=>x.slot).length} 个角，继续！`;
+      if(id!==run) return;
+      w.V = Pt; w.a0 = r0+dr; w.place(Pt, w.a0); w.finished=true;
+      if(wedges.every(x=>x.finished)) finish();
+      else msg.innerHTML = '已拼好 '+wedges.filter(x=>x.finished).length+' 个角，继续！';
     }
     function finish(){
       done.innerHTML = '';
@@ -143,17 +194,29 @@
       msg.innerHTML = '三个内角恰好拼成一个<b>平角</b>，由此猜想：<b>三角形的内角和是 180°</b>。<br><span class="hint">剪拼是直观验证——接下来，我们用严格的证明把猜想变成定理。</span>';
       root.dispatchEvent(new CustomEvent('cp-done'));
     }
-    root.querySelector('.cp-cut').onclick = async ()=>{
+    async function cut(){
+      const id=run;
       if(state!=='paper') return; state = 'cut'; draw(); msg.innerHTML = '三个角已剪下，用鼠标把它们<b>拖到右边的点上</b>，或点“自动拼合”。';
       const G = P((t.A.x+t.B.x+t.C.x)/3,(t.A.y+t.B.y+t.C.y)/3);
       await Promise.all(wedges.map(w=>{ const V0={...w.V}; const d = norm(sub(w.V,G)); const V1 = add(V0, mul(d, 26)); return tween(500, k=>{ w.V = lerp(V0,V1,k); w.place(w.V, w.a0); }); }));
-      wedges.forEach(enableDrag);
+      if(id===run) wedges.forEach(enableDrag);
+    }
+    root.querySelector('.cp-cut').onclick = ()=>{
+      if(state==='paper') cutting=cut();
     };
     root.querySelector('.cp-auto').onclick = async ()=>{
-      if(state==='paper'){ root.querySelector('.cp-cut').onclick(); await wait(650); }
-      for(const w of wedges){ if(!w.slot){ await snap(w, 750); await wait(120); } }
+      if(auto) return;
+      const id=run;
+      auto=true;
+      if(state==='paper') cutting=cut();
+      await cutting;
+      for(const w of wedges){
+        if(id!==run) return;
+        if(!w.slot && !w.dragging){await snap(w,750); await wait(120)}
+      }
+      if(id===run) auto=false;
     };
-    root.querySelector('.cp-reset').onclick = ()=>{ state='paper'; filled=0; done.setAttribute('opacity',0); tgtHint.setAttribute('opacity',.7); tgtTxt.setAttribute('opacity',1); msg.innerHTML = '先拖动顶点，剪一个你喜欢的三角形，再点击“剪下三个角”。'; draw(); };
+    root.querySelector('.cp-reset').onclick = ()=>{ run++; auto=false; cutting=null; state='paper'; filled=0; done.setAttribute('opacity',0); tgtHint.setAttribute('opacity',.7); tgtTxt.setAttribute('opacity',1); msg.innerHTML = '先拖动顶点，剪一个你喜欢的三角形，再点击“剪下三个角”。'; draw(); };
     draw();
   }
 
@@ -196,7 +259,49 @@
           splitA:true,
           tr:[{src:['A','B','E'], dst:['B','D','A'], c:'A', why:'BD∥AE，内错角相等'}, {src:['A','E','C'], dst:['C','A','F'], c:'A2', why:'CF∥AE，内错角相等'}],
           fin:{type:'co', pairs:[['B','D','C'],['C','F','B']], text:'∠DBC + ∠FCB = 180°'} }; },
-      texts:['已知△ABC。','过 A 作 AE 交 BC 于 E，再过 B、C 分别作 BD∥AE、CF∥AE。','∠DBA = ∠BAE（两直线平行，内错角相等）。','∠FCA = ∠CAE（两直线平行，内错角相等）。','∠DBC + ∠FCB = 180°（同旁内角互补），即 ∠A + ∠B + ∠C = 180°。'] }
+      texts:['已知△ABC。','过 A 作 AE 交 BC 于 E，再过 B、C 分别作 BD∥AE、CF∥AE。','∠DBA = ∠BAE（两直线平行，内错角相等）。','∠FCA = ∠CAE（两直线平行，内错角相等）。','∠DBC + ∠FCB = 180°（同旁内角互补），即 ∠A + ∠B + ∠C = 180°。'] },
+    I: { name:'内部一点 P', tag:'平角',
+      tri:{A:P(300,90), B:P(110,400), C:P(590,400)},
+      build(t){ const midBC = lerp(t.B,t.C,.5), P0 = lerp(t.A, midBC, .42);
+        const uBC = norm(sub(t.C,t.B)), uAB = norm(sub(t.B,t.A)), uAC = norm(sub(t.C,t.A));
+        // 三条平行线画满画布，务必穿过三角形的三条边（P 在形内，每条线都会与两条边相交）
+        const [N1,N2] = spanInBox(P0, uBC, [30,28,690,452]);   // n ∥ BC（平角所在直线）
+        const [L2,L1] = spanInBox(P0, uAB, [30,28,690,452]);   // l ∥ AB；L1 取 +uAB 一侧（角搬运方向保持不变）
+        const [M1,M2] = spanInBox(P0, uAC, [30,28,690,452]);   // m ∥ AC；M2 取 +uAC 一侧
+        return { pts:{P:P0,N1,N2,L1,L2,M1,M2}, lines:[[N1,N2],[L1,L2],[M1,M2]],
+          lbl:{P:[P0,P(-14,-16)]},
+          tr:[{src:['C','A','B'], dst:['P','N2','M2'], c:'C', why:'m∥AC，内错角相等'},
+              {src:['A','B','C'], dst:['P','M2','L1'], c:'A', why:'l∥AB、m∥AC，平移到 P'},
+              {src:['B','A','C'], dst:['P','L1','N1'], c:'B', why:'l∥AB，内错角相等'}],
+          fin:{type:'flat', V:'P', P1:'N2', P2:'N1'} }; },
+      texts:['已知△ABC，在三角形内部任取一点 P。',
+        '过 P 作三条直线 l∥AB、m∥AC、n∥BC（图中虚线）——这就是辅助线。',
+        '由 m∥AC，∠C 沿平行线搬到点 P（内错角相等），贴着 n 的左侧。',
+        '由 l∥AB、m∥AC，∠A 也搬到点 P，紧挨着 ∠C。',
+        '由 l∥AB，∠B 搬到点 P，紧挨着 ∠A。',
+        '三个角在点 P 处沿直线 n∥BC 恰好拼成一个平角，所以 ∠A+∠B+∠C=180°。'] },
+    O: { name:'三角形外一点 O', tag:'平角',
+      tri:{A:P(300,80), B:P(140,300), C:P(540,300)},
+      build(t){ const midBC = lerp(t.B,t.C,.5), uBC = norm(sub(t.C,t.B));
+        const perp = P(-uBC.y, uBC.x);                                 // 指向 BC 下方（形外）
+        const O0 = add(midBC, mul(perp, 50));
+        const uAB = norm(sub(t.B,t.A)), uAC = norm(sub(t.C,t.A));
+        // 三条平行线画满画布：l∥AB、m∥AC 穿过三角形的边，n∥BC 沿底边方向横贯形外
+        const [N1,N2] = spanInBox(O0, uBC, [30,28,690,452]);   // n ∥ BC（平角所在直线）
+        const [L2,L1] = spanInBox(O0, uAB, [30,28,690,452]);   // l ∥ AB；L1 取 +uAB 一侧
+        const [M1,M2] = spanInBox(O0, uAC, [30,28,690,452]);   // m ∥ AC；M2 取 +uAC 一侧
+        return { pts:{O:O0,N1,N2,L1,L2,M1,M2}, lines:[[N1,N2],[L1,L2],[M1,M2]],
+          lbl:{O:[O0,P(-14,26)]},
+          tr:[{src:['C','A','B'], dst:['O','N1','M1'], c:'C', why:'m∥AC，内错角相等'},
+              {src:['A','B','C'], dst:['O','M1','L2'], c:'A', why:'l∥AB、m∥AC，平移到 O'},
+              {src:['B','A','C'], dst:['O','L2','N2'], c:'B', why:'l∥AB，内错角相等'}],
+          fin:{type:'flat', V:'O', P1:'N1', P2:'N2'} }; },
+      texts:['已知△ABC，在三角形外部任取一点 O。',
+        '过 O 作三条直线 l∥AB、m∥AC、n∥BC（图中虚线）——这就是辅助线。',
+        '由 m∥AC，∠C 沿平行线搬到点 O（内错角相等），贴着 n 的左侧。',
+        '由 l∥AB、m∥AC，∠A 也搬到点 O，紧挨着 ∠C。',
+        '由 l∥AB，∠B 搬到点 O，紧挨着 ∠A。',
+        '三个角在点 O 处沿直线 n∥BC 恰好拼成一个平角，所以 ∠A+∠B+∠C=180°。'] }
   };
 
   function transferFig(svg, method, opts={}){
@@ -301,9 +406,9 @@
   function gallery(root){
     const svg = root.querySelector('svg');
     const tabs = root.querySelector('.tabs'); const txt = root.querySelector('.mg-steps');
-    const keys = ['C','A','D','S','P'];
+    const keys = ['C','A','D','S','P','I','O'];
     let fig = null, cur = null;
-    tabs.innerHTML = keys.map((k,i)=>`<button data-k="${k}">${'①②③④⑤'[i]} ${METHODS[k].name}</button>`).join('');
+    tabs.innerHTML = keys.map((k,i)=>`<button data-k="${k}">${'①②③④⑤⑥⑦'[i]} ${METHODS[k].name}</button>`).join('');
     function open(k){
       cur = METHODS[k]; tabs.querySelectorAll('button').forEach(b=>b.classList.toggle('on', b.dataset.k===k));
       txt.innerHTML = cur.texts.map((s,i)=>`<div class="ln" data-s="${i}">${s}</div>`).join('');

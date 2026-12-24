@@ -1,0 +1,63 @@
+/* 研学照片和家长消息共用同一种横向滚动方式。 */
+.reel{
+  --photo-height:356px;
+  position:absolute;right:42px;top:90px;width:912px;height:686px;
+  display:flex;flex-direction:column;justify-content:center;align-items:center;gap:16px;
+}
+.reel.phones{--photo-height:470px}
+.slide.on .reel-window,.slide.on .reel-controls{pointer-events:auto}
+.reel-window{
+  flex:none;position:relative;height:var(--photo-height);width:100%;overflow:hidden;column-gap:22px;
+  touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;
+  cursor:grab;isolation:isolate;
+  mask-image:linear-gradient(90deg,transparent,#000 4.5% 95.5%,transparent);
+  -webkit-mask-image:linear-gradient(90deg,transparent,#000 4.5% 95.5%,transparent);
+}
+.reel-window:not(.ready){opacity:0}
+.reel-window:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.reel-window .ph{
+  display:block;position:absolute;left:0;top:0;height:100%;width:auto;max-width:none;
+  border-radius:14px;background:#10162a;box-shadow:inset 0 0 0 2px #fff7dc,0 4px 12px #01051966;
+  outline:3px solid #fff2d7;outline-offset:-3px;will-change:transform;
+  -webkit-user-drag:none;cursor:zoom-in;
+}
+.reel.phones .ph{outline:5px solid #151936;outline-offset:-5px;border-radius:17px}
+.reel-window:active,.reel-window:active .ph{cursor:grabbing}
+.reel-controls{
+  display:flex;flex:none;align-items:center;gap:5px;border:1px solid #ffd58a57;
+  padding:4px 6px;border-radius:100px;background:#070e29df;box-shadow:0 6px 22px #03061955;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
+}
+.reel-controls button{display:grid;place-items:center;color:var(--gold);width:44px;height:44px;border-radius:50%;touch-action:manipulation}
+.reel-controls button:hover{background:#ffe19824}
+.reel-controls button svg{width:25px;height:25px;fill:none;stroke:currentColor;stroke-width:2.25;stroke-linecap:round;stroke-linejoin:round}
+.reel-divider{width:1px;height:22px;background:#ffe8b138}
+.reel-dots{display:flex;align-items:center}
+.reel-dots button{width:25px;height:38px;border-radius:10px}
+.reel-dots button:before{content:"";width:7px;height:7px;border-radius:10px;background:#dfe4fa96;transition:width .2s,background .2s}
+.reel-dots button[aria-current]:before{width:20px;background:#ffda94;box-shadow:0 0 9px #ffc77180}
+@media(max-aspect-ratio:6/5){
+  .reel{--photo-height:min(56vw,35dvh);height:auto;gap:9px;padding:1px 0 3px}
+  .reel.phones{--photo-height:clamp(156px,100dvh - 552px,min(74vw,36dvh))}
+  .reel-window{column-gap:12px}
+  .reel-window .ph{border-radius:10px;outline-width:2px;outline-offset:-2px}
+  .reel.phones .ph{border-radius:12px;outline-width:3px;outline-offset:-3px}
+  .reel-controls{padding:2px 4px;gap:2px}
+  .reel-controls button{width:36px;height:36px}
+  .reel-controls button svg{width:20px;height:20px}
+  .reel-dots button{width:clamp(16px,5.65vw,32px)}
+  .reel-dots button:before{width:6px;height:6px}
+  .reel-dots button[aria-current]:before{width:15px}
+  .slide.on>[data-root="feedback"]>.panel.side.rv:first-child{
+    max-height:calc(100% - clamp(156px,100dvh - 552px,min(74vw,36dvh)) - 68px);
+    overflow:auto;padding:9px 12px;line-height:1.41;
+  }
+  .slide.on [data-root="feedback"] .panel p{margin:4px 0}
+  .slide.on [data-root="feedback"] .h2{margin-bottom:4px}
+  .slide.on [data-root="feedback"] .small{line-height:1.4}
+  .slide.on>[data-root="trip"]>.panel.side.rv:first-child{max-height:calc(100% - min(56vw,35dvh) - 68px);overflow:auto}
+  .slide.on [data-root="feedback"] .flip4{margin:6px 0;gap:5px}
+  .slide.on [data-root="feedback"] .flip4 .fc{min-height:38px;padding:5px 2px}
+  .slide.on [data-root="feedback"] .btn-glow.sm{margin:2px 0;padding:8px 14px}
+  .slide.on [data-root="feedback"] .goal{line-height:1.4}
+}

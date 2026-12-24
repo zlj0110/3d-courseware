@@ -11,10 +11,16 @@
   const parseLv = v => v==='all' ? 'all' : +v;
 
   // ---------- 舞台缩放 ----------
+  const pager = document.getElementById('pager');
+  const prevPage = pager.querySelector('[data-act=prev]');
+  const nextPage = pager.querySelector('[data-act=next]');
   function fit(){
-    const s = Math.min(innerWidth/1600, innerHeight/900);
-    stage.style.transform = `translate(${-800*s}px,${-450*s}px) scale(${s})`;
+    // All content panels end at or before y = 864. Reserve the bottom row for paging.
+    const available = pager.getBoundingClientRect().top - 9;
+    const s = Math.min(innerWidth/1600, available/864);
+    stage.style.transform = 'translate('+(-800*s)+'px,'+((available-innerHeight)/2-432*s)+'px) scale('+s+')';
   }
+  if(window.ResizeObserver) new ResizeObserver(fit).observe(pager);
   addEventListener('resize', fit); fit();
 
   // ---------- 文字拆分特效 ----------
@@ -47,7 +53,7 @@
 
   // ---------- 导航 ----------
   const lift = document.getElementById('lift'), doors = document.getElementById('doors');
-  const cnt = document.querySelector('#nav .cnt'), prog = document.getElementById('progress');
+  const cnt = document.querySelector('#pager .cnt'), prog = document.getElementById('progress');
   const gl = document.getElementById('gl');
   let cur = -1, busy = false;
   const inited = new Set();
@@ -71,6 +77,8 @@
     if(lv!==prevLv){ lift.classList.add(num(lv) > num(prevLv) ? 'up' : 'down'); setTimeout(()=>lift.classList.remove('up','down'), 1600); }
     scramble(lift.querySelector('.dig'), lvName(lv));
     lift.querySelector('.nm').textContent = FLOOR_TITLE[lv];
+    prevPage.disabled = i===0;
+    nextPage.disabled = i===N-1;
     cnt.textContent = `${i+1} / ${N}`;
     prog.style.width = ((i+1)/N*100)+'%';
     history.replaceState(null,'','#'+(i+1));
@@ -99,12 +107,13 @@
   }
   window.goSlide = go;
 
-  document.querySelector('[data-act=prev]').onclick = ()=>go(cur-1);
-  document.querySelector('[data-act=next]').onclick = ()=>go(cur+1);
+  prevPage.onclick = ()=>go(cur-1);
+  nextPage.onclick = ()=>go(cur+1);
   document.querySelector('[data-act=menu]').onclick = ()=>menu.classList.toggle('open');
   document.querySelector('[data-act=fs]').onclick = ()=>{ if(!document.fullscreenElement) document.documentElement.requestFullscreen?.(); else document.exitFullscreen?.(); };
   document.querySelectorAll('[data-goto]').forEach(b=>b.addEventListener('click', ()=>go(+b.dataset.goto)));
   addEventListener('keydown', e=>{
+    if(e.key===' ' && pager.contains(e.target)) return;
     if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if(['ArrowRight','PageDown',' '].includes(e.key)){ e.preventDefault(); go(cur+1); }
     if(['ArrowLeft','PageUp'].includes(e.key)){ e.preventDefault(); go(cur-1); }
@@ -130,7 +139,12 @@
 
   // 模块回调
   const hooks = {
-    cutPaste: s => { s.querySelector('[data-root="cutPaste"]').addEventListener('cp-done', ()=>{ confetti(60); cheer(s, '看！三个角拼成了一个*平角*，正好*180°*！'); }); },
+    cutPaste: s => {
+      s.querySelector('.cp-reset').addEventListener('click',()=>{
+        const ch=s.querySelector('.char[data-say]');
+        if(ch) Chars.say(ch,ch.dataset.say);
+      });
+      s.querySelector('[data-root="cutPaste"]').addEventListener('cp-done', ()=>{ confetti(60); cheer(s, '看！三个角拼成了一个*平角*，正好*180°*！'); }); },
     proofLab: s => { s.querySelector('[data-root="proofLab"]').addEventListener('proof-done', ()=>{ confetti(50); cheer(s, '猜想变成了*定理*！这就是证明的力量。'); }); },
     quiz: s => (el)=>{ confetti(45); cheer(s, ['答对啦！','真棒！','漂亮！','完全正确！'][Math.random()*4|0]); }
   };

@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN" data-lesson="first-three-minutes">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b2031">
+<title>课前三分钟：学力课堂的第一个发生点 · 宝鸡市渭滨第一学校</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="sky" aria-hidden="true"></div>
+<div id="campus" aria-hidden="true"></div>
+<header class="bar">
+  <img class="school" src="assets/identity.png" alt="宝鸡市渭滨第一学校">
+  <nav class="tools" aria-label="演示工具">
+    <button id="timer" aria-label="三分钟计时器" aria-haspopup="dialog" aria-controls="timePane"><i data-ic="clock"></i><b id="digital">03:00</b></button>
+    <button id="type" aria-label="调整字号" aria-haspopup="dialog" aria-controls="sizePane"><i data-ic="text-size"></i><span>字号</span></button>
+    <button id="full" title="全屏" aria-label="全屏"><i data-ic="maximize"></i></button>
+  </nav>
+</header>
+<main id="stage" aria-label="课前三分钟">
+  <section id="content"></section>
+  <div id="illustration">
+    <div id="world" tabindex="0" role="group" aria-label="立体教具，可拖动或用方向键旋转">
+      <canvas id="scene" aria-hidden="true"></canvas>
+      <img id="backup" alt="" hidden>
+    </div>
+    <div id="modelTools"></div>
+  </div>
+</main>
+<footer>
+  <button id="menu" aria-label="演示目录"><i data-ic="layout-grid"></i>目录</button>
+  <div id="progress" aria-label="选页"></div>
+  <div class="pages">
+    <button id="prev" aria-label="上一页" title="上一页"><i data-ic="arrow-left"></i></button>
+    <span id="count" aria-live="polite"></span>
+    <button id="next" aria-label="下一页" title="下一页"><i data-ic="arrow-right"></i></button>
+  </div>
+</footer>
+<div id="timePane" class="pop" role="dialog" aria-label="三分钟计时" hidden>
+ <div class="between"><strong>三分钟计时</strong><button data-close aria-label="关闭计时面板"><i data-ic="x"></i></button></div>
+ <div id="timerNumber">03:00</div>
+ <div class="track"><div id="timeLine"></div></div>
+ <div class="row"><button class="primary" id="runTimer">开始计时</button><button id="resetTimer"><i data-ic="refresh"></i>重置</button></div>
+</div>
+<div id="sizePane" class="pop" role="dialog" aria-label="课堂字号" hidden>
+  <div class="between"><label for="font">课堂字号</label><output id="percent" for="font">100%</output><button data-close aria-label="关闭字号面板"><i data-ic="x"></i></button></div>
+  <div class="row"><button data-by="-5" aria-label="缩小字号"><i data-ic="minus"></i></button><input type="range" id="font" min="100" max="160" step="5" value="100"><button data-by="5" aria-label="放大字号"><i data-ic="plus"></i></button></div>
+  <div class="between presets"><button data-size="100">原始</button><button data-size="130">大字</button><button data-size="160">超大</button></div>
+</div>
+<dialog id="overlay"><div class="dialogbar"><h2></h2><button id="close" aria-label="关闭"><i data-ic="x"></i></button></div><div id="detail"></div></dialog>
+<div id="notice" role="status" hidden></div>
+<noscript>请使用支持 JavaScript 的浏览器打开本课件。</noscript>
+<script src="icons.js"></script>
+<script src="three.min.js"></script>
+<script src="clock.js"></script>
+<script src="room.js"></script>
+<script src="math.js"></script>
+<script src="cycle.js"></script>
+<script src="studio.js"></script>
+<script src="app.js"></script>
+</body></html>
