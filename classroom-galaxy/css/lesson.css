@@ -37,3 +37,11 @@
   .slide.on [data-root="sizi"] .panel{max-height:calc(100% - var(--top) - var(--bottom) - min(34vw,33vh) - 24px)}
   [data-root="sizi"] .desks-photo img{max-height:33vh;object-fit:contain}
 }
+/* 晨间三看进入特写时，为可点击的实物留出空间。 */
+[data-root="morning"] .morning-photo{top:100px;right:60px;width:462px}
+[data-root="morning"][data-active] .morning-photo{display:none}
+@media(max-aspect-ratio:6/5){
+  #chain:has(~ .slide.on:is([data-view="cover"],[data-view="final"])){background:none}
+  [data-root="morning"] .morning-photo{top:calc(var(--top) + 6px);right:var(--gutter);width:min(70vw,37vh);border-radius:12px}
+  .slide.on [data-root="morning"]:not([data-active]) .panel{max-height:min(61%,calc(100% - var(--top) - var(--bottom) - min(53vw,28vh) - 16px))}
+}

@@ -113,10 +113,117 @@
       gl_FragColor = vec4(fogMix(c, length(cameraPosition-vW)), .35+.3*f); }`});
 
   // ------------------------------------------------------------ 天空：雷步进星云 + 多层星点
-  const sky = new T.Mesh(new T.SphereGeometry(5000, 48, 24), new T.ShaderMaterial({uniforms:U, side:T.BackSide, depthWrite:false, vertexShader:`
+  // 三条旋臂与暖色星核置于远景，建筑物可遮住星光。
+  const nightTime={value:0}, nightOn={value:0};
+  const nightSpiral=(()=>{
+    let seed=73175;
+    const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    const count=46000;
+    const geom=new T.BufferGeometry();
+    const loc=new Float32Array(count*3), attr=new Float32Array(count*4);
+    for(let i=0;i<count;i++){
+      const core=rand()<.14;
+      const r=core ? Math.pow(rand(),1.58)*.24 : .05+Math.pow(rand(),1.03)*1.07;
+      const spread=(core ? 3.2 : .39)*(1.22-r*.62);
+      const a=i%3*2.0943951+r*5.2+(rand()+rand()-1)*spread+(rand()-.5)*.16;
+      loc.set([r,a,(rand()+rand()+rand()-1.5)*(core ? .014+r*.22 : .036)*(1.1-r*.5)],i*3);
+      attr.set([rand(),rand(),rand(),rand()],i*4);
+    }
+    geom.setAttribute('position',new T.BufferAttribute(loc,3));
+    geom.setAttribute('aSeed',new T.BufferAttribute(attr,4));
+    const uniforms={uClock:nightTime,uPx:U.uPx,uAxis:{value:new T.Vector3()},uWidth:{value:0}};
+    const mat=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,
+      vertexShader:`
+        uniform float uClock,uPx,uWidth;
+        uniform vec3 uAxis;
+        attribute vec4 aSeed;
+        varying vec3 vLight;
+        void main(){
+          float r=position.x, a=position.y+uClock*.016/(.38+r);
+          vec2 q=vec2(cos(a)*r,sin(a)*r*.31+position.z);
+          q=mat2(.969,.247,-.247,.969)*q;
+          vec3 right=normalize(cross(uAxis,vec3(0.,1.,0.)));
+          vec3 up=cross(right,uAxis);
+          vec3 direction=normalize(uAxis+uWidth*(q.x*right+q.y*up));
+          vec4 mv=viewMatrix*vec4(cameraPosition+direction*2800.,1.);
+          gl_Position=projectionMatrix*mv;
+          float hero=step(.981,aSeed.x);
+          float size=(.72+aSeed.y*.95+hero*1.84);
+          gl_PointSize=max(1.,size*clamp(uPx/885.,.78,2.));
+          float flicker=.68+.32*sin(aSeed.w*136.+uClock*(1.25+2.75*aSeed.z));
+          float opacity=(.14+.54*aSeed.x+hero*.7)*flicker*(1.-smoothstep(.73,1.11,r));
+          vec3 pale=mix(vec3(.44,.61,1.),vec3(1.,.63,.81),aSeed.z);
+          vec3 tint=mix(vec3(1.,.76,.42),pale,smoothstep(.02,.33,r));
+          vLight=tint*opacity*smoothstep(.008,.075,direction.y);
+        }`,
+      fragmentShader:`
+        varying vec3 vLight;
+        void main(){
+          vec2 d=gl_PointCoord-.5;
+          float dist2=dot(d,d);
+          gl_FragColor=vec4(vLight*(exp(-23.*dist2)+.13*exp(-9.*dist2)),1.);
+        }`});
+    const mesh=new T.Points(geom,mat);
+    mesh.frustumCulled=false;
+    mesh.visible=false;
+    mesh.renderOrder=-5;
+    scene.add(mesh);
+    function place(){
+      const last=currentView==='final';
+      const mobile=cam.aspect<=1.2;
+      const view=VIEWS[last?'final':'cover'];
+      const axis=new T.Vector3(...view.l).sub(new T.Vector3(...view.p)).normalize();
+      const right=axis.clone().cross(cam.up).normalize(),up=right.clone().cross(axis);
+      const x=mobile ? .66 : last ? .82 : .73;
+      const y=mobile ? .115 : last ? .158 : .173;
+      const k=Math.tan(cam.fov*Math.PI/360);
+      uniforms.uAxis.value.copy(axis).addScaledVector(right,(2*x-1)*k*cam.aspect).addScaledVector(up,(1-2*y)*k).normalize();
+      uniforms.uWidth.value=mobile ? Math.min(.22,cam.aspect*.43) : Math.min(.4,cam.aspect*.222);
+    }
+    return {mesh,place,uniforms};
+  })();
+
+  const sky = new T.Mesh(new T.SphereGeometry(5000, 48, 24), new T.ShaderMaterial({uniforms:{...U,uNight:nightOn,uNightTime:nightTime,uAxis:nightSpiral.uniforms.uAxis,uWidth:nightSpiral.uniforms.uWidth}, side:T.BackSide, depthWrite:false, vertexShader:`
     varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:GL+`
-    uniform float uDusk; varying vec3 vD;
+    uniform float uDusk,uNight,uNightTime,uPx,uWidth; varying vec3 vD;
+    uniform vec3 uAxis;
+    vec3 galaxyGlow(vec3 d){
+      float z=dot(d,uAxis);
+      if(z<.89)return vec3(0.);
+      vec3 east=normalize(cross(uAxis,vec3(0.,1.,0.)));
+      vec2 q=vec2(dot(d,east),dot(d,cross(east,uAxis)))/(z*uWidth);
+      q=mat2(.969,-.247,.247,.969)*q;
+      float center=length(q*vec2(1.,1.65));
+      vec3 glow=vec3(1.,.71,.39)*(.85*exp(-center*32.)+.15*exp(-center*8.));
+      q.y/=.31;
+      float r=length(q);
+      if(r>1.16)return glow;
+      float a=atan(q.y,q.x)-5.2*r-uNightTime*.016/(.38+r);
+      float arms=pow(max(0.,.5+.5*cos(3.*a)),3.);
+      float density=(.14+arms)*(1.-smoothstep(.24,1.16,r));
+      return glow+vec3(.10,.092,.24)*density*(.52+.7*noise3(d*61.));
+    }
+    // 天球坐标固定星位，不同亮度层按各自的周期闪烁。
+    vec3 stars(vec2 coord,float size,float cutoff,float spread,float rays){
+      vec2 q=coord*size;
+      vec2 id=floor(q);
+      float v=hash(id);
+      if(v<cutoff) return vec3(0.);
+      vec2 f=fract(q)-.5-(vec2(hash(id+4.3),hash(id+9.4))-.5)*.72;
+      vec2 delta=abs(f)*uPx/(size*.77);
+      float rho=dot(delta,delta);
+      float w=hash(id+1.33);
+      float lum=.57+.43*sin(uNightTime*(1.25+2.5*w)+v*123.);
+      float width=spread*clamp(uPx/900.,.82,1.6);
+      float light=exp(-rho/(width*width))+.042*exp(-rho/(width*width*11.));
+      if(rays>.5){
+        vec2 d=delta/width;
+        light+=.32*exp(-min(d.x,d.y)*2.2-length(d)*.23);
+      }
+      vec3 tone=mix(vec3(.52,.75,1.),vec3(1.,.83,.58),w);
+      return tone*light*(.13+lum*lum);
+    }
     void main(){
       vec3 d = normalize(vD); float h = d.y;
       vec3 col = mix(vec3(.035,.032,.09), vec3(.004,.007,.026), smoothstep(-.05,.5,h));
@@ -135,6 +242,13 @@
         acc += em*den*tr*.16; tr *= 1.-den*.18;
       }
       col += acc*.85*smoothstep(-.1,.15,h);
+      if(uNight>.5 && h>0.){
+        vec2 uv=vec2(atan(d.x,-d.z),asin(clamp(h,0.,1.)));
+        float fade=smoothstep(.018,.105,h);
+        col+=fade*(galaxyGlow(d)+stars(uv,118.,.73,.62,0.)*.52+
+                   stars(uv+3.1,53.,.74,.98,0.)*1.45+
+                   stars(uv+6.2,23.,.87,1.28,1.)*2.9);
+      }
       gl_FragColor = vec4(col, 1.);
     }`}));
   sky.renderOrder = -10; scene.add(sky);
@@ -767,6 +881,9 @@
       updateFire();
     }
     clearTimeout(pendingView); currentView=name;
+    nightSpiral.mesh.visible=name==='cover'||name==='final';
+    nightOn.value=nightSpiral.mesh.visible?1:0;
+    if(nightSpiral.mesh.visible) nightSpiral.place();
     if(name==='photos') fitPhotos();
     if(hoverP) hoverPick(null);
     orbit.ty = orbit.tp = 0; orbit.tz = 1; cave.userData.climb = name==='cave' ? 0 : null;
@@ -900,12 +1017,13 @@
   }
   function hoverPick(e){ const m = nearestPhoto(e); if(m !== hoverP){ if(hoverP) hoverP.material.uniforms.uHover.value = 0; hoverP = m; if(m) m.material.uniforms.uHover.value = 1; cv.style.cursor = m ? 'pointer' : ''; } }
   // ------------------------------------------------------------ 循环
-  addEventListener('resize', ()=>{ R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); U.uPx.value = innerHeight*DPR; buildRT(); });
+  addEventListener('resize', ()=>{ R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; if(nightSpiral.mesh.visible) nightSpiral.place(); cam.updateProjectionMatrix(); U.uPx.value = innerHeight*DPR; buildRT(); });
   const look = new T.Vector3();
   function frame(now){
     requestAnimationFrame(frame);
     if(currentView==='hall') return;
-    // 背景光照恒定，只让手动触发的火焰使用时间。
+    // 天空与火焰各用独立的时钟，教学楼与窗户始终静止。
+    if(nightSpiral.mesh.visible) nightTime.value=now*.001;
     if(firelight) firelight.children[0].material.uniforms.uTime.value=now*.001;
     for(let i=anims.length-1;i>=0;i--){ const a = anims[i]; const k = Math.min(1, (now - a.t0)/a.d); a.u.value = a.a + (a.b - a.a)*ease(k); if(k>=1){ anims.splice(i,1); a.done && a.done(); } }
     if(tw){ const k = Math.min(1, (now - tw.t0)/tw.d), e = ease(k);
