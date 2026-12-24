@@ -1659,6 +1659,7 @@ const c=[[-17,52],[-14,40],[-14,32],[-10,18],[-10,0]],west=[...c,[-97,0]];
 const walks={m:[...c,[-10,-13]],p:[...c.slice(0,3),[-9,32]],a:[...c,[52,0]],hall:[...c.slice(0,2),[-22,40]],gym:[...c,[-49,0],[-49,-12]],yard:west,nw:[...west,[-98,-49],[-112,-66],[-146,-69],[-181,-57]],volley:[...west,[-100,50],[-105,61],[-117,66],[-145,66.7],[-177,66],[-196,65],[-196,55],[-203,53.3]],small:[...west,[-100,50],[-105,61],[-117,66],[-130,68],[-134,74]],mini:[...west,[-100,50],[-105,61],[-117,66],[-145,66.7],[-177,66],[-196,65],[-196,77]]};
 const tags={m:'北楼',p:'南楼',a:'东侧'};
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let exteriorReady=false,downloading=true;
 let state={view:'campus'},w=0,h=0,ready=false,simple=false,sc=1,pan=[0,0],inner=null,rt=[],labels=[],mode='campus',view3d;
 const svgNS='http://www.w3.org/2000/svg';
 function addLabel(id,pos,name,style='',priority=0){
@@ -1782,6 +1783,7 @@ function redrawFlat(){
  projectLabels(([x,y,z])=>[w*.5+(x+65)*s+pan[0],h*.5+(z-5)*s+pan[1],true])
 }
 function fallback(error){
+ exteriorReady=false;downloading=false;view3d=null;
  console.warn('校园切换到离线平面图',error);simple=true;ready=true;mode='campus';
  $('#gl').hidden=true;$('#loading').hidden=true;flat.hidden=false;$('#worldName').textContent='校园总图';
  $('[data-view=cut]').hidden=true;$('#top').hidden=true;$('#north').hidden=true;
@@ -1791,7 +1793,14 @@ function fallback(error){
 function redraw(){if(simple)redrawFlat();else view3d?.draw()}
 function measure(){w=world.clientWidth;h=world.clientHeight;if(!w||!h)return;for(const l of labels){l.w=l.el.offsetWidth;l.h=l.el.offsetHeight}if(view3d&&!simple)view3d.resize();else redraw()}
 function show(next){
- state=next;mode=simple?'campus':state.view;
+
+ state=next;
+ simple=!view3d||(!exteriorReady&&next.view==='campus');
+ mode=simple?'campus':next.view;
+ $('#gl').hidden=simple;
+ flat.hidden=!simple;
+ $('#loading').hidden=!simple||!downloading;
+ $('#north').hidden=$('#top').hidden=simple;
  if(!ready)return;
  w=world.clientWidth;h=world.clientHeight;
  if(simple){pan=[0,0];sc=1;refreshLabels();redrawFlat()}
@@ -1799,7 +1808,7 @@ function show(next){
 }
 function zoom(k){if(simple){sc=Math.max(.8,Math.min(5,sc*k));redrawFlat()}else view3d?.zoom(k)}
 function reset(top=false){if(simple){sc=1;pan=[0,0];redrawFlat()}else view3d?.reset(top)}
-window.campus={show,zoom,reset,get simple(){return simple}};
+window.campus={show,zoom,reset,get simple(){return !view3d}};
 const points=new Map();let dragged=false;
 world.oncontextmenu=e=>e.preventDefault();
 world.onpointerdown=e=>{
@@ -1992,7 +2001,7 @@ function rng(seed){ let s = seed >>> 0 || 1; return ()=>((s = (s*1664525 + 10139
   v.set(...pt).project(cam);return [(1+v.x)*w/2,(1-v.y)*h/2,v.z<1&&v.z>-1]
  }
  function paint(){
-  if(!cur||!w||!h||!world.clientWidth)return;
+  if(simple||!cur||!w||!h||!world.clientWidth)return;
   orient(cur);renderer.render(scene,cam);projectLabels(proj);
  }
  function draw(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;paint()})}
@@ -2066,8 +2075,7 @@ function rng(seed){ let s = seed >>> 0 || 1; return ()=>((s = (s*1664525 + 10139
    inner.group.traverse(q=>{if(q.geometry)gs.add(q.geometry);if(q.material)[q.material].flat().forEach(m=>ms.add(m))});
    gs.forEach(g=>g.dispose());ms.forEach(m=>m.dispose());inner=null
   }
-  buildings.visible=!cut;
-  for(let g of court.children)if(/^(Hall_|Library|Courtyard|Streetscape|Planters|Blossom|Site_Tree)/.test(g.name)||g.isInstancedMesh)g.visible=!cut;
+  showExterior(!cut);
   if(cut){
    inner=window.makeInterior(T,state.rooms,state.level,state.zone,state.selected,state.active);
    campusRoot.add(inner.group);
@@ -2075,23 +2083,35 @@ function rng(seed){ let s = seed >>> 0 || 1; return ()=>((s = (s*1664525 + 10139
   renderer.shadowMap.needsUpdate=true;
   refreshLabels();go(viewpoint(),wasCut===cut);draw()
  }
-
- {
-  simple=true;ready=true;mode='campus';$('#gl').hidden=true;flat.hidden=false;
-  $('#worldName').textContent='校园总图';$('[data-view=cut]').hidden=true;
-  $('#north').hidden=$('#top').hidden=true;
-  $('#loading').textContent='正在加载 3D 校园，现可查询教室';
-  $('#loading').style.cssText='top:75px;left:50%;padding:5px 10px;font-size:12px;pointer-events:none;white-space:nowrap';
-  measure();refreshLabels();redrawFlat()
+ function showExterior(visible){
+  const cut=!visible;
+  buildings.visible=visible;
+  for(let g of court.children)if(/^(Hall_|Library|Courtyard|Streetscape|Planters|Blossom|Site_Tree)/.test(g.name)||g.isInstancedMesh)g.visible=!cut;
  }
- buildCampus(await loadGLB());renderer.shadowMap.needsUpdate=true;
- simple=false;$('#gl').hidden=false;$('#worldName').textContent='3D 校园';$('[data-view=cut]').hidden=false;
- if(world.clientWidth)$('#top').hidden=$('#north').hidden=false;
-
  view3d={show:setScene,draw,zoom,reset,drag,pick,resize(){resize();if(cur)go(viewpoint(),false)}};
- ready=true;flat.hidden=true;$('#loading').hidden=true;
+ ready=true;
+ $('#worldName').textContent='校园总图';
+ $('#loading').textContent='正在加载 3D 校园，楼层可直接查看';
+ $('#loading').style.cssText='top:75px;left:50%;padding:5px 10px;font-size:12px;pointer-events:none;white-space:nowrap';
+ show(state);
  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();fallback('WebGL context lost')});
- if(world.clientWidth){measure();setScene()}
+
+ try{
+  const exterior=await loadGLB();
+  if(!view3d)return;
+  buildCampus(exterior);
+  exteriorReady=true;
+  $('#worldName').textContent='3D 校园';
+  renderer.shadowMap.needsUpdate=true;
+  if(mode==='cut'){
+   showExterior(false);
+   draw()
+  }else if(world.clientWidth)show(state);
+ }catch(e){
+  console.warn('外景模型未加载，保留校园总图和楼层剖面',e)
+ }finally{
+  downloading=false;$('#loading').hidden=true
+ }
 }
 measure();init().catch(fallback);
 })();
