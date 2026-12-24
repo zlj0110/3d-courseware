@@ -45,8 +45,10 @@
   [data-root="morning"] .morning-photo{top:calc(var(--top) + 6px);right:var(--gutter);width:min(70vw,37vh);border-radius:12px}
   .slide.on [data-root="morning"]:not([data-active]) .panel{max-height:min(61%,calc(100% - var(--top) - var(--bottom) - min(53vw,28vh) - 16px))}
 }
-/* 竖屏上方留给旋转的相册，正文仍然可滚动。 */
+/* 封面与尾声使用校园导览的校标。 */
+#chain:not(.chapter) .logo{display:none}
+#chain .school-logo{display:none;width:282px;height:auto;filter:drop-shadow(0 2px 4px #05041bcc)}
+#chain:has(~ .slide.on:is([data-view="cover"],[data-view="final"])) .school-logo{display:block;margin-left:auto}
 @media(max-aspect-ratio:6/5){
-  .slide.on .end,html[data-large-type] .slide.on .end{top:20.5vh;justify-content:safe flex-start;padding-top:clamp(0px,20vh - 151px,30px)}
-  .slide.on .cover,html[data-large-type] .slide.on .cover{top:18vh}
+  #chain .school-logo{width:min(49vw,205px)}
 }

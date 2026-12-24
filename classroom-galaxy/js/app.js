@@ -18,7 +18,7 @@
   const chain = document.getElementById('chain');
   const heading = chain.querySelector('.logo span');
   const headings = [
-    '守好一间教室 · 微光星河',
+    '',
     '一、点亮微光 在细碎坚守里涵养秩序底色',
     '二、看见微光 让每一颗星都有属于自己的光',
     '三、汇聚微光 在实践活动中彼此照亮',

@@ -19,9 +19,9 @@
 
   // ------------------------------------------------------------ 共享 uniform
   const U = {
-    uTime:{value:0}, uLit:{value:1}, uTwo:{value:.7}, uDusk:{value:.34},
+    uTime:{value:0}, uLit:{value:1}, uTwo:{value:.7}, uDusk:{value:.65}, uStars:{value:1},
     uFogC:{value:new T.Color(0x060a1e)}, uFogD:{value:.0011}, uPx:{value:innerHeight*DPR},
-    uFire:{value:0},
+    uFire:{value:0}, uRise:{value:0}, uGal:{value:1}, uMouse:{value:new T.Vector3(0,-999,0)}, uMouseOn:{value:0},
     uSun:{value:1}, uWipe:{value:0}, uBeam:{value:0}, uPhoto:{value:0}
   };
   const GL = `
@@ -113,117 +113,43 @@
       gl_FragColor = vec4(fogMix(c, length(cameraPosition-vW)), .35+.3*f); }`});
 
   // ------------------------------------------------------------ 天空：雷步进星云 + 多层星点
-  // 三条旋臂与暖色星核置于远景，建筑物可遮住星光。
-  const nightTime={value:0}, nightOn={value:0};
-  const nightSpiral=(()=>{
-    let seed=73175;
-    const rand=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
-    const count=46000;
-    const geom=new T.BufferGeometry();
-    const loc=new Float32Array(count*3), attr=new Float32Array(count*4);
-    for(let i=0;i<count;i++){
-      const core=rand()<.14;
-      const r=core ? Math.pow(rand(),1.58)*.24 : .05+Math.pow(rand(),1.03)*1.07;
-      const spread=(core ? 3.2 : .39)*(1.22-r*.62);
-      const a=i%3*2.0943951+r*5.2+(rand()+rand()-1)*spread+(rand()-.5)*.16;
-      loc.set([r,a,(rand()+rand()+rand()-1.5)*(core ? .014+r*.22 : .036)*(1.1-r*.5)],i*3);
-      attr.set([rand(),rand(),rand(),rand()],i*4);
-    }
-    geom.setAttribute('position',new T.BufferAttribute(loc,3));
-    geom.setAttribute('aSeed',new T.BufferAttribute(attr,4));
-    const uniforms={uClock:nightTime,uPx:U.uPx,uAxis:{value:new T.Vector3()},uWidth:{value:0}};
-    const mat=new T.ShaderMaterial({uniforms,transparent:true,depthWrite:false,depthTest:true,blending:T.AdditiveBlending,
-      vertexShader:`
-        uniform float uClock,uPx,uWidth;
-        uniform vec3 uAxis;
-        attribute vec4 aSeed;
-        varying vec3 vLight;
-        void main(){
-          float r=position.x, a=position.y+uClock*.016/(.38+r);
-          vec2 q=vec2(cos(a)*r,sin(a)*r*.31+position.z);
-          q=mat2(.969,.247,-.247,.969)*q;
-          vec3 right=normalize(cross(uAxis,vec3(0.,1.,0.)));
-          vec3 up=cross(right,uAxis);
-          vec3 direction=normalize(uAxis+uWidth*(q.x*right+q.y*up));
-          vec4 mv=viewMatrix*vec4(cameraPosition+direction*2800.,1.);
-          gl_Position=projectionMatrix*mv;
-          float hero=step(.981,aSeed.x);
-          float size=(.72+aSeed.y*.95+hero*1.84);
-          gl_PointSize=max(1.,size*clamp(uPx/885.,.78,2.));
-          float flicker=.68+.32*sin(aSeed.w*136.+uClock*(1.25+2.75*aSeed.z));
-          float opacity=(.14+.54*aSeed.x+hero*.7)*flicker*(1.-smoothstep(.73,1.11,r));
-          vec3 pale=mix(vec3(.44,.61,1.),vec3(1.,.63,.81),aSeed.z);
-          vec3 tint=mix(vec3(1.,.76,.42),pale,smoothstep(.02,.33,r));
-          vLight=tint*opacity*smoothstep(.008,.075,direction.y);
-        }`,
-      fragmentShader:`
-        varying vec3 vLight;
-        void main(){
-          vec2 d=gl_PointCoord-.5;
-          float dist2=dot(d,d);
-          gl_FragColor=vec4(vLight*(exp(-23.*dist2)+.13*exp(-9.*dist2)),1.);
-        }`});
-    const mesh=new T.Points(geom,mat);
-    mesh.frustumCulled=false;
-    mesh.visible=false;
-    mesh.renderOrder=-5;
-    scene.add(mesh);
-    function place(){
-      const last=currentView==='final';
-      const mobile=cam.aspect<=1.2;
-      const view=VIEWS[last?'final':'cover'];
-      const axis=new T.Vector3(...view.l).sub(new T.Vector3(...view.p)).normalize();
-      const right=axis.clone().cross(cam.up).normalize(),up=right.clone().cross(axis);
-      const x=mobile ? .56 : last ? .835 : .736;
-      const y=mobile ? .101 : last ? .158 : .173;
-      const k=Math.tan(cam.fov*Math.PI/360);
-      uniforms.uAxis.value.copy(axis).addScaledVector(right,(2*x-1)*k*cam.aspect).addScaledVector(up,(1-2*y)*k).normalize();
-      uniforms.uWidth.value=mobile ? Math.min(.22,cam.aspect*.43) : Math.min(.4,cam.aspect*.222);
-    }
-    return {mesh,place,uniforms};
-  })();
-
-  const sky = new T.Mesh(new T.SphereGeometry(5000, 48, 24), new T.ShaderMaterial({uniforms:{...U,uNight:nightOn,uNightTime:nightTime,uAxis:nightSpiral.uniforms.uAxis,uWidth:nightSpiral.uniforms.uWidth}, side:T.BackSide, depthWrite:false, vertexShader:`
+  const sky = new T.Mesh(new T.SphereGeometry(5000, 48, 24), new T.ShaderMaterial({uniforms:U, side:T.BackSide, depthWrite:false, vertexShader:`
     varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:GL+`
-    uniform float uDusk,uNight,uNightTime,uPx,uWidth; varying vec3 vD;
-    uniform vec3 uAxis;
-    vec3 galaxyGlow(vec3 d){
-      float z=dot(d,uAxis);
-      if(z<.89)return vec3(0.);
-      vec3 east=normalize(cross(uAxis,vec3(0.,1.,0.)));
-      vec2 q=vec2(dot(d,east),dot(d,cross(east,uAxis)))/(z*uWidth);
-      q=mat2(.969,-.247,.247,.969)*q;
-      float center=length(q*vec2(1.,1.65));
-      vec3 glow=vec3(1.,.71,.39)*(.85*exp(-center*32.)+.15*exp(-center*8.));
-      q.y/=.31;
-      float r=length(q);
-      if(r>1.16)return glow;
-      float a=atan(q.y,q.x)-5.2*r-uNightTime*.016/(.38+r);
-      float arms=pow(max(0.,.5+.5*cos(3.*a)),3.);
-      float density=(.14+arms)*(1.-smoothstep(.24,1.16,r));
-      return glow+vec3(.10,.092,.24)*density*(.52+.7*noise3(d*61.));
-    }
-    // 天球坐标固定星位，不同亮度层按各自的周期闪烁。
-    vec3 stars(vec2 coord,float size,float cutoff,float spread,float rays){
-      vec2 q=coord*size;
-      vec2 id=floor(q);
-      float v=hash(id);
-      if(v<cutoff) return vec3(0.);
-      vec2 f=fract(q)-.5-(vec2(hash(id+4.3),hash(id+9.4))-.5)*.72;
-      vec2 delta=abs(f)*uPx/(size*.77);
-      float rho=dot(delta,delta);
-      float w=hash(id+1.33);
-      float lum=.57+.43*sin(uNightTime*(1.25+2.5*w)+v*123.);
-      float width=spread*clamp(uPx/900.,.82,1.6);
-      float light=exp(-rho/(width*width))+.042*exp(-rho/(width*width*11.));
-      if(rays>.5){
-        vec2 d=delta/width;
-        light+=.32*exp(-min(d.x,d.y)*2.2-length(d)*.23);
+    uniform float uStars, uDusk; varying vec3 vD;
+    float starL(vec3 d, float sc, float th){ vec3 sp = d*sc; vec3 id = floor(sp); float r = hash3(id); vec3 fp = fract(sp)-.5 - (vec3(hash3(id+3.1),hash3(id+7.7),hash3(id+1.3))-.5)*.6;
+      return step(th, r)*smoothstep(.12, 0., length(fp))*(.55+.45*sin(uTime*(1.+r*3.)+r*90.)); }
+    void main(){
+      vec3 d = normalize(vD); float h = d.y;
+      vec3 col = mix(vec3(.035,.032,.09), vec3(.004,.007,.026), smoothstep(-.05,.5,h));
+      col += vec3(.50,.22,.30)*exp(-max(h+.02,0.)*14.)*uDusk*.35;
+      col += vec3(.16,.10,.26)*exp(-max(h,0.)*5.)*.14;
+      // 银河：沿大圆带做 10 步雷步进，体积星云
+      vec3 ax = normalize(vec3(.35,.55,-.76));
+      float band = exp(-pow(dot(d, ax)*2.6, 2.));
+      vec3 acc = vec3(0.); float tr = 1.;
+      for(int i=0;i<10;i++){
+        float s = float(i)/10.;
+        vec3 p = d*(2.0+s*1.4) + vec3(0., 0., uTime*.004);
+        float den = fbm(p*2.3 + fbm(p*4.1)*1.2);
+        den = max(den - .42, 0.)*band*2.4;
+        vec3 em = mix(vec3(.30,.22,.65), vec3(1.,.55,.70), smoothstep(.1,.5,den)) + vec3(.9,.8,.6)*pow(den,3.)*4.;
+        acc += em*den*tr*.16; tr *= 1.-den*.18;
       }
-      vec3 tone=mix(vec3(.52,.75,1.),vec3(1.,.83,.58),w);
-      return tone*light*(.13+lum*lum);
-    }
+      col += acc*uStars*smoothstep(-.1,.15,h);
+      float dust = fbm(d*9.)*band; col *= 1. - dust*.35*uStars;
+      float st = starL(d, 180., .975) + starL(d, 420., .985)*.7 + starL(d, 90., .993)*1.6;
+      st *= 1. + band*2.;
+      col += vec3(.9,.95,1.)*st*uStars*smoothstep(-.02,.12,h);
+      gl_FragColor = vec4(col, 1.);
+    }`}));
+  sky.renderOrder = -10; scene.add(sky);
+
+  // 正文页沿用静态背景。
+  const stillSky = new T.Mesh(new T.SphereGeometry(5000, 48, 24), new T.ShaderMaterial({uniforms:U, side:T.BackSide, depthWrite:false, vertexShader:`
+    varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader:GL+`
+    uniform float uDusk; varying vec3 vD;
     void main(){
       vec3 d = normalize(vD); float h = d.y;
       vec3 col = mix(vec3(.035,.032,.09), vec3(.004,.007,.026), smoothstep(-.05,.5,h));
@@ -242,16 +168,9 @@
         acc += em*den*tr*.16; tr *= 1.-den*.18;
       }
       col += acc*.85*smoothstep(-.1,.15,h);
-      if(uNight>.5 && h>0.){
-        vec2 uv=vec2(atan(d.x,-d.z),asin(clamp(h,0.,1.)));
-        float fade=smoothstep(.018,.105,h);
-        col+=fade*(galaxyGlow(d)+stars(uv,118.,.73,.62,0.)*.52+
-                   stars(uv+3.1,53.,.74,.98,0.)*1.45+
-                   stars(uv+6.2,23.,.87,1.28,1.)*2.9);
-      }
       gl_FragColor = vec4(col, 1.);
     }`}));
-  sky.renderOrder = -10; scene.add(sky);
+  stillSky.renderOrder = -10; scene.add(stillSky);
 
   // ------------------------------------------------------------ 地面：SDF 操场 / 球场 / 道路 / 车流
   const ground = new T.Mesh(new T.PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI/2), new T.ShaderMaterial({uniforms:U, vertexShader:VS_STD, fragmentShader:GL+`
@@ -339,8 +258,77 @@
     scene.add(mesh);
   })();
 
-  // 班级相册和火焰的中心坐标
   const GAL_POS = new T.Vector3(-20, 190, -260);
+  const galaxy = (function(){
+    const N = 70000;
+    const g = new T.BufferGeometry();
+    const pos = new Float32Array(N*3), seed = new Float32Array(N*4), par = new Float32Array(N*4);
+    for(let i=0;i<N;i++){
+      const arm = i%3, core = Math.random() < .18;
+      const r = core ? Math.pow(Math.random(), 2.2)*.28 : .12 + Math.pow(Math.random(), .9)*.95;
+      const spread = (core ? 1.2 : .38)*(1.2 - r*.6);
+      const a = arm*2.094 + r*5.2 + (Math.random()-.5)*spread + (Math.random()-.5)*.25;
+      const hgt = (Math.random()-.5)*(core ? .05 : .035)*(1.-r*.5);
+      par[i*4] = r; par[i*4+1] = a; par[i*4+2] = hgt; par[i*4+3] = core ? 0 : (Math.random()<.04 ? 2 : 1);
+      seed[i*4] = Math.random(); seed[i*4+1] = Math.random(); seed[i*4+2] = Math.random(); seed[i*4+3] = Math.random();
+    }
+    g.setAttribute('position', new T.BufferAttribute(pos, 3));
+    g.setAttribute('aSeed', new T.BufferAttribute(seed, 4));
+    g.setAttribute('aPar', new T.BufferAttribute(par, 4));
+    g.boundingSphere = new T.Sphere(new T.Vector3(), 1e5);
+    const mat = new T.ShaderMaterial({uniforms:Object.assign({uGalPos:{value:GAL_POS}, uFirePos:{value:new T.Vector3(-20, 0, 15)}}, U), transparent:true, depthWrite:false, blending:T.AdditiveBlending,
+      vertexShader:`
+      uniform float uTime, uPx, uFire, uRise, uGal, uMouseOn; uniform vec3 uGalPos, uFirePos, uMouse;
+      attribute vec4 aSeed, aPar; varying vec3 vCol; varying float vA;
+      void main(){
+        float r = aPar.x, a = aPar.y;
+        float ang = a + uTime*.035/(.25 + r);
+        vec3 gp = vec3(cos(ang)*r, aPar.z, sin(ang)*r)*240.;
+        // 星系倾斜
+        float tilt = 1.0; gp = vec3(gp.x, gp.y*cos(tilt) - gp.z*sin(tilt), gp.y*sin(tilt) + gp.z*cos(tilt));
+        gp += uGalPos;
+        // 火：一团向上翻卷的焰
+        float fh = pow(aSeed.x, .7);
+        float fa = aSeed.y*6.2832 + uTime*(1.2 + aSeed.z*1.5) + fh*4.;
+        float fr = (1.-fh)*(9. + 5.*aSeed.w)*(.6 + .4*sin(uTime*2.+aSeed.z*20.));
+        vec3 fp = uFirePos + vec3(cos(fa)*fr, fh*34. + sin(uTime*3. + aSeed.w*30.)*.8, sin(fa)*fr);
+        // 升腾：从各楼层窗口升起的微光
+        float life = fract(uTime*.05*(.5 + aSeed.z) + aSeed.w);
+        vec3 rp = vec3(-90. + aSeed.x*175., 4. + aSeed.y*16. + life*260., -42. + aSeed.z*95.);
+        rp.x += sin(life*8. + aSeed.y*20.)*6.; rp.z += cos(life*7. + aSeed.x*20.)*6.;
+        float rw = uRise*step(aSeed.w, .2)*(1.-uFire);
+        vec3 p = mix(gp, fp, uFire);
+        p = mix(p, rp, rw);
+        // 鼠标引力：星尘向光标汇聚旋绕
+        vec3 dm = uMouse - p; float dl = length(dm);
+        float pull = uMouseOn*exp(-dl*.012)*.55;
+        p += dm*pull + vec3(-dm.z, 0., dm.x)/max(dl,1.)*pull*14.;
+        vec4 mv = modelViewMatrix*vec4(p, 1.);
+        gl_Position = projectionMatrix*mv;
+        float sz = (aPar.w == 0. ? 2.2 : (aPar.w == 2. ? 4.5 : 1.5))*(.6 + aSeed.x*.9);
+        sz = mix(sz, 2.6*(1.2-fh), uFire);
+        gl_PointSize = sz*uPx*.0016*(380./max(-mv.z, 1.))*mix(1., .55, rw);
+        vec3 coreC = vec3(1.,.82,.55), armC = mix(vec3(.55,.68,1.), vec3(.9,.92,1.), aSeed.y), hii = vec3(1.,.45,.62);
+        vCol = aPar.w == 0. ? coreC : (aPar.w == 2. ? hii : armC);
+        vCol = mix(vCol, mix(vec3(1.,.35,.08), vec3(1.,.85,.45), fh), uFire);
+        vCol = mix(vCol, vec3(1.,.82,.55), rw*.8);
+        vA = (aPar.w == 0. ? .9 : .65)*mix(1., (1.-fh)*1.3, uFire)*mix(uGal, 1., max(uFire, rw));
+        vA *= mix(1., smoothstep(1., .6, life)*smoothstep(0., .08, life)*1.6, rw);
+        vA *= .75 + .25*sin(uTime*3. + aSeed.w*50.);
+      }`, fragmentShader:`
+      varying vec3 vCol; varying float vA;
+      void main(){ vec2 c = gl_PointCoord - .5; float d = length(c); float a = smoothstep(.5, 0., d); a = a*a + smoothstep(.12, 0., d)*.6;
+        gl_FragColor = vec4(vCol*a*vA*.95, 1.); }`});
+    const pts = new T.Points(g, mat); pts.frustumCulled = false; scene.add(pts);
+    return {pts, mat};
+  })();
+  // 只给原版天空和星系传入动画时间，窗灯和楼体仍保持恒定。
+  const skyClock={value:0};
+  sky.material.uniforms={...U,uTime:skyClock};
+  galaxy.mat.uniforms.uTime=skyClock;
+  galaxy.mat.uniforms.uFire={value:0};
+  stillSky.material.uniforms={...U,uDusk:{value:.34}};
+
   // 聚合点在校园上方的夜空，火光与建筑保持距离。
   const FIRE_POS = new T.Vector3(-20,156,15);
   // 火焰体积采样。低频气流带动整簇火舌，高频扰动卷起边缘。
@@ -769,115 +757,41 @@
   }
   addEventListener('resize',fitPhotos);
   albumPanel?.addEventListener('transitionend',e=>{if(e.target===albumPanel)fitPhotos();});
-  // 同一组原图用于首尾星空和第 15 页。预览共享纹理，点开时读取原图。
-  let albumLoaded=false;
-  function albumSheet(urls){
-    if(!localTextures)return new T.TextureLoader().load('assets/sky-album.webp',()=>{albumLoaded=true});
-    // 直接双击网页版文件夹时，从 GLB 配套的本地原图绘制预览。
-    const canvas=document.createElement('canvas');
-    canvas.width=1536; canvas.height=1280;
-    const ctx=canvas.getContext('2d'),sheet=new T.CanvasTexture(canvas);
-    Promise.all(urls.map(async (url,i)=>{
-      const img=new Image();
-      img.src=textureURL(url);
-      await img.decode();
-      const k=248/Math.max(img.width,img.height);
-      const w=k*img.width,h=k*img.height;
-      ctx.drawImage(img,i%6*256+(256-w)/2,Math.floor(i/6)*256+(256-h)/2,w,h);
-    })).then(()=>{sheet.needsUpdate=true;albumLoaded=true;});
-    return sheet;
-  }
-  const aspects=[2.0979, 1.0, 0.99667, 0.99889, 0.47667, 1.0, 2.0979, 1.00347, 1.0, 2.0979, 1.00111, 1.0, 0.47556, 2.0979, 2.0979, 1.0, 0.47667, 1.00293, 0.99889, 2.0979, 0.47444, 1.00334, 1.00223, 1.00111, 1.0, 0.99778, 1.52542, 0.99889, 1.0, 1.52542];
-  G.setPhotos=function(urls){
-    if(photoList.length) return;
+  G.setPhotos = function(urls){
+    for(const m of photoList){ m.material.uniforms.uTex.value.dispose(); m.material.dispose(); }
+    photoGroup.clear(); photoList.length = 0;
     fitPhotos();
-    const albumTexture=albumSheet(urls);
-    albumTexture.anisotropy=Math.min(4,R.capabilities.getMaxAnisotropy());
-    urls.forEach((url,i)=>{
-      const uvCell=new T.Vector2(i%6,4-Math.floor(i/6));
-      const mat=new T.ShaderMaterial({uniforms:{
-          uTex:{value:albumTexture},uCell:{value:uvCell},uHover:{value:0},uK:{value:i/urls.length},
-          uAspect:{value:aspects[i]},uOpacity:{value:0},uPhoto:U.uPhoto
-        },transparent:true,depthWrite:false,vertexShader:`
-          varying vec2 vUv;
-          void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-        fragmentShader:GL+`
-          uniform sampler2D uTex; uniform vec2 uCell;
-          uniform float uHover,uK,uAspect,uOpacity,uPhoto;
-          varying vec2 vUv;
-          void main(){
-            vec2 c=abs(vUv-.5);
-            vec2 scale=min(vec2(1.),vec2(uAspect,1./uAspect));
-            vec2 st=(uCell+.5+(vUv-.5)*scale*.97)/vec2(6.,5.);
-            vec3 img=toLin(texture2D(uTex,st).rgb);
-            float border=min((.5-c.x)*scale.x,(.5-c.y)*scale.y);
-            float frame=1.-smoothstep(.010,.022,border);
-            vec3 col=mix(img*.85,vec3(1.,.81,.56)*(1.28+uHover*1.3),frame);
-            float a=uOpacity<0. ? smoothstep(uK*.55,uK*.55+.32,uPhoto) : uOpacity;
-            gl_FragColor=vec4(col*(1.+uHover*.12),a);
-          }`});
-      const mesh=new T.Mesh(photoPlane,mat);
+    const loader = new T.TextureLoader();
+    urls.forEach((u,i)=>{
+      const tex = loader.load(textureURL(u), t=>{ mesh.userData.aspect=t.image.width/t.image.height; mesh.visible=true; });
+      tex.anisotropy = Math.min(4,R.capabilities.getMaxAnisotropy());
+      const mat = new T.ShaderMaterial({uniforms:Object.assign({uTex:{value:tex}, uHover:{value:0}, uK:{value:i/urls.length}}, U), transparent:true, depthWrite:false, vertexShader:`
+        varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`, fragmentShader:GL+`
+        uniform sampler2D uTex; uniform float uHover, uPhoto, uK; varying vec2 vUv;
+        void main(){ vec2 c = abs(vUv-.5);
+          float frame = smoothstep(.473, .486, max(c.x, c.y));
+          vec3 img = toLin(texture2D(uTex, vUv).rgb);
+          vec3 col = mix(img*.82,vec3(1.,.80,.5)*(1.36+uHover*1.5),frame);
+          float a = smoothstep(uK*.55, uK*.55+.32, uPhoto);
+          col *= 1. + uHover*.12;
+          gl_FragColor = vec4(col, a); }`});
+      const mesh = new T.Mesh(photoPlane, mat);
       const ring=i<5?0:i<15?1:2, start=[0,5,15][ring], count=[5,10,15][ring];
-      mesh.userData={url,aspect:aspects[i],ring,phase:(i-start)*2*Math.PI/count+ring*.6};
-      photoGroup.add(mesh);
-      photoList.push(mesh);
+      mesh.userData={url:u,aspect:1,ring,phase:(i-start)*2*Math.PI/count+ring*.6};
+      mesh.visible=false;
+      photoGroup.add(mesh); photoList.push(mesh);
     });
   };
-  const skyDirection=new T.Vector3();
-  const zoomLayer=document.getElementById('zoom');
-  let albumTime=0,prevAlbumFrame=0;
-  function skyPictures(){
-    const end=currentView==='final', vertical=cam.aspect<=1.2;
-    const axis=nightSpiral.uniforms.uAxis.value;
-    skyDirection.copy(axis).transformDirection(cam.matrixWorldInverse);
-    if(skyDirection.z>=-.35){photoGroup.visible=false;return}
-    const dist=1420,depth=-skyDirection.z*dist;
-    const unit=2*depth*Math.tan(cam.fov*Math.PI/360)/innerHeight;
-    const count=vertical ? 6 : end ? 8 : 10;
-    const rx=innerWidth*(vertical ? .317 : end ? .109 : .177);
-    const ry=innerHeight*(vertical ? .048 : end ? .095 : .108);
-    const size=Math.min(ry*.69,rx*(vertical ? .336 : end ? .294 : .246));
-    const tau=Math.PI*2, step=tau/count;
-    const period=step*photoList.length;
-    photoGroup.position.copy(cam.position).addScaledVector(axis,dist);
-    photoGroup.quaternion.copy(cam.quaternion);
-    // 照片在轨道远端依次交替，前排略大，保留每张照片的原始比例。
-    for(let i=0;i<photoList.length;i++){
-      const m=photoList[i],aspect=m.userData.aspect;
-      const phase=((i+(end?13:0))*step+albumTime*.23+step*.32)%period;
-      m.visible=phase<tau;
-      if(!m.visible)continue;
-      const angle=phase+Math.PI/2,x=Math.cos(angle),y=Math.sin(angle);
-      const fade=Math.min(1,Math.min(phase,tau-phase)/(step*.33));
-      m.material.uniforms.uOpacity.value=fade*fade*(3-2*fade);
-      const perspective=1+.12*y;
-      const w=size*Math.min(1.35,Math.sqrt(aspect),aspect*1.32)*(1-.15*y);
-      const h=w/aspect;
-      const sx=x*rx,sy=y*ry+x*ry*.28;
-      m.scale.set(w*unit,h*unit,1);
-      m.position.set(unit*sx*perspective+skyDirection.x*dist*(perspective-1),
-                     unit*sy*perspective+skyDirection.y*dist*(perspective-1),depth*(1-perspective));
-      m.rotation.set(.13*y,-.27*x,.09*x+.045*Math.sin(angle*2));
-    }
-  }
   // 三条相邻的椭圆轨道：远处的照片更小，近处略微向观众转动。
+  let albumTime=0, previousFrame=0;
   const albumShift = new T.Vector3();
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   function updatePhotos(now){
-    const delta=Math.max(0,Math.min(.16,(now-prevAlbumFrame)*.001));
-    prevAlbumFrame=now;
-    if(!albumLoaded || !photoList.length || world!=='campus'){
-      photoGroup.visible=false;
-      return;
-    }
-    if(!drag && zoomLayer.style.display!=='flex' && (nightSpiral.mesh.visible||G.onPhoto)) albumTime+=delta;
-    if(currentView==='cover'||currentView==='final'){
-      photoGroup.visible=true;
-      skyPictures();
-      return;
-    }
     const strength=U.uPhoto.value;
-    photoGroup.visible = strength>.01 && !!G.onPhoto;
+    photoGroup.visible = strength>.01 && world==='campus' && !!G.onPhoto && photoList.length>0;
+    const dt=Math.min(.12,(now-previousFrame)*.001); previousFrame=now;
     if(!photoGroup.visible) return;
+    if(!drag && !reduceMotion.matches) albumTime+=dt;
     const {width:w,height:h,left,top}=photoBox;
     const unit = 2*311.45*Math.tan(cam.fov*Math.PI/360)/innerHeight;
     const size = Math.min(w*.117,h*.135);
@@ -888,8 +802,6 @@
     photoGroup.quaternion.copy(cam.quaternion);
     for(const m of photoList){
       const {aspect,phase,ring}=m.userData;
-      m.visible=true;
-      m.material.uniforms.uOpacity.value=-1;
       const a=phase+albumTime*(.102-ring*.022)-orbit.yaw;
       const x=Math.cos(a),y=Math.sin(a),r=(.31+.345*ring)*strength;
       const depth=(x*.085+y*(.095+orbit.pitch*.18))*r;
@@ -961,9 +873,6 @@
       updateFire();
     }
     clearTimeout(pendingView); currentView=name;
-    nightSpiral.mesh.visible=name==='cover'||name==='final'||name==='photos';
-    nightOn.value=nightSpiral.mesh.visible?1:0;
-    if(nightSpiral.mesh.visible) nightSpiral.place();
     if(name==='photos') fitPhotos();
     if(hoverP) hoverPick(null);
     orbit.ty = orbit.tp = 0; orbit.tz = 1; cave.userData.climb = name==='cave' ? 0 : null;
@@ -1067,9 +976,7 @@
   cv.addEventListener('click',()=>{
     const photo=pendingPhoto;
     pendingPhoto=null;
-    if(!photo)return;
-    if(currentView==='photos' && G.onPhoto) G.onPhoto(photo.userData.url,photo);
-    else if(currentView==='cover'||currentView==='final') window.zoomImg(photo.userData.url);
+    if(photo && G.onPhoto && currentView==='photos') G.onPhoto(photo.userData.url,photo);
   });
   addEventListener('pointercancel', e=>{ if(drag?.id===e.pointerId) drag=null; });
   addEventListener('blur',()=>{drag=null;});
@@ -1079,6 +986,10 @@
       if(world==='cave' && cave.userData.climb!=null){ G.caveClimb(cave.userData.climb - dy*.0015); window.dispatchEvent(new CustomEvent('caveclimb', {detail:cave.userData.climb})); drag.y = e.clientY; }
       else if(currentView==='photos'){ orbit.ty=drag.yaw-dx*4.2/innerWidth; orbit.tp=Math.max(-.5,Math.min(.5,drag.pitch+dy*2.4/innerHeight)); }
       else { orbit.ty = drag.yaw - dx*.004; orbit.tp = Math.max(-.6, Math.min(.5, drag.pitch + dy*.003)); } }
+    // 光标在 3D 中的位置：用于星尘引力
+    const ndc = new T.Vector2(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1);
+    const ray = new T.Raycaster(); ray.setFromCamera(ndc, cam);
+    U.uMouse.value.copy(ray.ray.origin).addScaledVector(ray.ray.direction, Math.min(420, camF.p.distanceTo(GAL_POS)*.9));
     hoverPick(!drag && e.pointerType==='mouse' && e.target===cv ? e : null);
   });
   addEventListener('wheel', e=>{
@@ -1090,23 +1001,25 @@
   let hoverP = null;
   const photoRay=new T.Raycaster(), pointerNdc=new T.Vector2();
   function nearestPhoto(e){
-    const night=currentView==='cover'||currentView==='final';
-    if(!e || !photoGroup.visible || (!night && (!G.onPhoto || currentView!=='photos'||U.uPhoto.value<.5))) return null;
+    if(!e || !G.onPhoto || currentView!=='photos' || !photoGroup.visible || U.uPhoto.value<.5) return null;
     const r=cv.getBoundingClientRect();
     pointerNdc.set((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2);
     photoRay.setFromCamera(pointerNdc,cam);
-    const hit=photoRay.intersectObjects(photoList,false).find(({object:m})=>m.visible && (night ? m.material.uniforms.uOpacity.value>.35 : U.uPhoto.value>m.material.uniforms.uK.value*.55+.12));
+    const hit=photoRay.intersectObjects(photoList,false).find(({object:m})=>m.visible && U.uPhoto.value>m.material.uniforms.uK.value*.55+.12);
     return hit?.object || null;
   }
   function hoverPick(e){ const m = nearestPhoto(e); if(m !== hoverP){ if(hoverP) hoverP.material.uniforms.uHover.value = 0; hoverP = m; if(m) m.material.uniforms.uHover.value = 1; cv.style.cursor = m ? 'pointer' : ''; } }
+  G.mouseStars = on=>{ G.set('mouseOn', on ? 1 : 0, 800); };
   // ------------------------------------------------------------ 循环
-  addEventListener('resize', ()=>{ R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; if(nightSpiral.mesh.visible) nightSpiral.place(); cam.updateProjectionMatrix(); U.uPx.value = innerHeight*DPR; buildRT(); });
+  addEventListener('resize', ()=>{ R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); U.uPx.value = innerHeight*DPR; buildRT(); });
   const look = new T.Vector3();
   function frame(now){
     requestAnimationFrame(frame);
     if(currentView==='hall') return;
-    // 天空与火焰各用独立的时钟，教学楼与窗户始终静止。
-    if(nightSpiral.mesh.visible) nightTime.value=now*.001;
+    sky.visible=world==='campus' && ['cover','photos','final'].includes(currentView);
+    galaxy.pts.visible=sky.visible;
+    stillSky.visible=!sky.visible;
+    if(sky.visible) skyClock.value=now*.001;
     if(firelight) firelight.children[0].material.uniforms.uTime.value=now*.001;
     for(let i=anims.length-1;i>=0;i--){ const a = anims[i]; const k = Math.min(1, (now - a.t0)/a.d); a.u.value = a.a + (a.b - a.a)*ease(k); if(k>=1){ anims.splice(i,1); a.done && a.done(); } }
     if(tw){ const k = Math.min(1, (now - tw.t0)/tw.d), e = ease(k);
@@ -1137,7 +1050,7 @@
       cam.zoom=zoom; cam.setViewOffset(w,h,shiftX,shiftY,w,h);
     }
     cam.updateMatrixWorld();
-    sky.position.copy(cam.position);
+    (sky.visible ? sky : stillSky).position.copy(cam.position);
     U.uFogD.value = world==='campus' ? .0016 : 0;
     updateRoom(false);
     anchors.forEach(a=>{
@@ -1148,10 +1061,6 @@
       a.el.style.visibility=q.vis && world==='room' ? '' : 'hidden';
     });
     updatePhotos(now);
-    if(currentView==='photos'){
-      nightSpiral.uniforms.uAxis.value.copy(GAL_POS).sub(cam.position).normalize();
-      nightSpiral.uniforms.uWidth.value=Math.min(.65,photoBox.width/innerHeight*.5);
-    }
     updateFire();
     post();
   }

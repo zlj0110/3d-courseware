@@ -5,17 +5,17 @@ window.Mods = (function(){
   const G = ()=>window.Galaxy;
   const ok = (root, txt)=>root.dispatchEvent(new CustomEvent('ok', {detail:txt}));
   const $ = (r, s)=>r.querySelector(s), $$ = (r, s)=>[...r.querySelectorAll(s)];
-  const DEF = {fire:0,beam:0,photo:0,sun:1};
+  const DEF = {fire:0,beam:0,photo:0,sun:1,stars:1,gal:1,rise:0,dusk:.3};
   function scene(o, dur=1600){
     for(const [key,value] of Object.entries({...DEF,...o})) G().set(key,value,dur);
   }
   const M = {};
 
-  // 各页复用这 30 张原图。
-  const urls = ['assets/star-80.jpg','assets/star-81.jpg','assets/star-82.jpg','assets/star-83.jpg','assets/star-84.jpg','assets/star-85.jpg','assets/star-86.jpg','assets/star-87.jpg','assets/star-88.jpg','assets/star-89.jpg','assets/star-90.jpg','assets/star-91.jpg','assets/star-92.jpg','assets/star-93.jpg','assets/star-94.jpg','assets/star-95.jpg','assets/star-96.jpg','assets/star-97.jpg','assets/star-98.jpg','assets/star-99.jpg','assets/star-100.jpg','assets/star-101.jpg','assets/star-102.jpg','assets/star-103.jpg','assets/star-104.jpg','assets/star-105.jpg','assets/star-106.jpg','assets/star-107.jpg','assets/star-108.jpg','assets/star-109.jpg'];
-
   // 01 封面
-  M.cover = root=>{ root._enter = ()=>{ G().setPhotos(urls); scene({}); }; };
+  M.cover = root=>{
+    root._enter = ()=>{ scene({dusk:.65, rise:0}, 1200); G().mouseStars(true); };
+    root._leave = ()=>G().mouseStars(false);
+  };
 
   // 02 大厅：适性双色德育
   M.hall = root=>{
@@ -286,11 +286,12 @@ window.Mods = (function(){
 
   // 15 星辰六班
   M.stars = root=>{
-    const seen = new Set();
-    root._enter = ()=>{ G().setPhotos(urls);
-      scene({photo:1}, 2600);
+    const urls = ['assets/star-80.jpg','assets/star-81.jpg','assets/star-82.jpg','assets/star-83.jpg','assets/star-84.jpg','assets/star-85.jpg','assets/star-86.jpg','assets/star-87.jpg','assets/star-88.jpg','assets/star-89.jpg','assets/star-90.jpg','assets/star-91.jpg','assets/star-92.jpg','assets/star-93.jpg','assets/star-94.jpg','assets/star-95.jpg','assets/star-96.jpg','assets/star-97.jpg','assets/star-98.jpg','assets/star-99.jpg','assets/star-100.jpg','assets/star-101.jpg','assets/star-102.jpg','assets/star-103.jpg','assets/star-104.jpg','assets/star-105.jpg','assets/star-106.jpg','assets/star-107.jpg','assets/star-108.jpg','assets/star-109.jpg'];
+    let built = false; const seen = new Set();
+    root._enter = ()=>{ if(!built){ built = true; G().setPhotos(urls); }
+      scene({photo:1, gal:.8}, 2600); G().mouseStars(true);
       G().onPhoto = url=>{ zoomImg(url); chime(988, .8, .05); }; };
-    root._leave = ()=>{ G().onPhoto = null; };
+    root._leave = ()=>{ G().onPhoto = null; G().mouseStars(false); };
     $$(root, '[data-g]').forEach(b=>b.onclick = ()=>{ const k = b.dataset.g; seen.add(k); $$(root, '[data-g]').forEach(x=>x.classList.toggle('on', x===b));
       if(k==='fire'){ G().set('photo', 0, 900); G().set('fire', 1, 2600); G().view('fire', 2400); chime(523, 1.6); }
       else { G().set('fire', 0, 3000); G().set('photo', 1, 3200); G().view('photos', 2600); chime(1047, 1.6); }
@@ -299,7 +300,8 @@ window.Mods = (function(){
 
   // 16 尾声
   M.end = root=>{
-    root._enter = ()=>{ G().setPhotos(urls); scene({}); };
+    root._enter = ()=>{ scene({stars:1.4, dusk:.2}, 2400); G().mouseStars(true); };
+    root._leave = ()=>G().mouseStars(false);
   };
   return M;
 })();
