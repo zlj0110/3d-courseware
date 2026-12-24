@@ -19,9 +19,9 @@
 
   // ------------------------------------------------------------ 共享 uniform
   const U = {
-    uTime:{value:0}, uLit:{value:0}, uTwo:{value:0}, uSweep:{value:-20}, uStars:{value:1}, uDusk:{value:.6},
+    uTime:{value:0}, uLit:{value:1}, uTwo:{value:.7}, uDusk:{value:.34},
     uFogC:{value:new T.Color(0x060a1e)}, uFogD:{value:.0011}, uPx:{value:innerHeight*DPR},
-    uFire:{value:0}, uRise:{value:0}, uGal:{value:1}, uMouse:{value:new T.Vector3(0,-999,0)}, uMouseOn:{value:0},
+    uFire:{value:0},
     uSun:{value:1}, uWipe:{value:0}, uBeam:{value:0}, uPhoto:{value:0}
   };
   const GL = `
@@ -56,7 +56,7 @@
   // ------------------------------------------------------------ 材质：建筑立面
   function facadeMat(base){
     return new T.ShaderMaterial({uniforms:Object.assign({uBase:{value:new T.Color(base)}}, U), vertexShader:VS_STD, fragmentShader:GL+`
-      uniform vec3 uBase; uniform float uLit, uTwo, uSweep;
+      uniform vec3 uBase; uniform float uLit, uTwo;
       varying vec3 vW; varying vec3 vN;
       void main(){
         vec3 n = normalize(vN);
@@ -70,11 +70,7 @@
         c += col*vec3(1.,.66,.36)*.42*exp(-max(vW.y,0.)*.22)*uLit*(1.-n.y);
         // 立面细噪（涂料质感）
         c *= .9 + .2*fbm(vW*1.7);
-        // 光的扫描波：自下而上点亮
-        float sw = exp(-pow((vW.y - uSweep)*.45, 2.));
-        c += vec3(1.,.8,.5)*sw*.55*(1.-n.y*.6);
-        // 亮色：立面色彩微微发光
-        c += b*uTwo*.16*(.75+.25*sin(uTime*1.3 + vW.x*.04));
+        c += b*uTwo*.12;
         float rim = pow(1.-max(dot(n, normalize(cameraPosition-vW)),0.), 4.);
         c += vec3(.25,.35,.8)*rim*.12;
         gl_FragColor = vec4(fogMix(c, length(cameraPosition-vW)), 1.);
@@ -82,7 +78,7 @@
   }
   // ------------------------------------------------------------ 材质：窗户（室内映射 + 逐窗点亮）
   const winMat = new T.ShaderMaterial({uniforms:U, defines:{HAS_COLOR:1}, vertexShader:VS_STD, fragmentShader:GL+`
-    uniform float uLit, uStars;
+    uniform float uLit;
     varying vec3 vW; varying vec3 vN; varying vec4 vC;
     void main(){
       vec3 n = normalize(vN);
@@ -104,9 +100,8 @@
       else room = warm*.48;                                                 // 侧墙
       room *= .75 + .25*(1.-abs(h.x));
       float desk = step(h.y, -.45)*step(-.9, h.y)*step(.0, h.z); room *= 1. - desk*.25;
-      float flick = .92 + .08*sin(uTime*(1.5+rnd2*3.) + rnd*60.);
       vec3 off = vec3(.015,.02,.04) + vec3(.05,.07,.15)*(.5+.5*h.y);
-      vec3 c = mix(off, room*flick*1.6, on);
+      vec3 c = mix(off, room*1.5, on);
       float fr = pow(1.-max(dot(-V,n),0.), 3.);
       c += vec3(.12,.16,.32)*fr*(1.-on*.6);
       gl_FragColor = vec4(fogMix(c, length(cameraPosition-vW)*.8), 1.);
@@ -121,9 +116,7 @@
   const sky = new T.Mesh(new T.SphereGeometry(5000, 48, 24), new T.ShaderMaterial({uniforms:U, side:T.BackSide, depthWrite:false, vertexShader:`
     varying vec3 vD; void main(){ vD = position; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
     fragmentShader:GL+`
-    uniform float uStars, uDusk; varying vec3 vD;
-    float starL(vec3 d, float sc, float th){ vec3 sp = d*sc; vec3 id = floor(sp); float r = hash3(id); vec3 fp = fract(sp)-.5 - (vec3(hash3(id+3.1),hash3(id+7.7),hash3(id+1.3))-.5)*.6;
-      return step(th, r)*smoothstep(.12, 0., length(fp))*(.55+.45*sin(uTime*(1.+r*3.)+r*90.)); }
+    uniform float uDusk; varying vec3 vD;
     void main(){
       vec3 d = normalize(vD); float h = d.y;
       vec3 col = mix(vec3(.035,.032,.09), vec3(.004,.007,.026), smoothstep(-.05,.5,h));
@@ -135,24 +128,20 @@
       vec3 acc = vec3(0.); float tr = 1.;
       for(int i=0;i<10;i++){
         float s = float(i)/10.;
-        vec3 p = d*(2.0+s*1.4) + vec3(0., 0., uTime*.004);
+        vec3 p = d*(2.0+s*1.4);
         float den = fbm(p*2.3 + fbm(p*4.1)*1.2);
         den = max(den - .42, 0.)*band*2.4;
         vec3 em = mix(vec3(.30,.22,.65), vec3(1.,.55,.70), smoothstep(.1,.5,den)) + vec3(.9,.8,.6)*pow(den,3.)*4.;
         acc += em*den*tr*.16; tr *= 1.-den*.18;
       }
-      col += acc*uStars*smoothstep(-.1,.15,h);
-      float dust = fbm(d*9.)*band; col *= 1. - dust*.35*uStars;
-      float st = starL(d, 180., .975) + starL(d, 420., .985)*.7 + starL(d, 90., .993)*1.6;
-      st *= 1. + band*2.;
-      col += vec3(.9,.95,1.)*st*uStars*smoothstep(-.02,.12,h);
+      col += acc*.85*smoothstep(-.1,.15,h);
       gl_FragColor = vec4(col, 1.);
     }`}));
   sky.renderOrder = -10; scene.add(sky);
 
   // ------------------------------------------------------------ 地面：SDF 操场 / 球场 / 道路 / 车流
   const ground = new T.Mesh(new T.PlaneGeometry(2400, 2400, 1, 1).rotateX(-Math.PI/2), new T.ShaderMaterial({uniforms:U, vertexShader:VS_STD, fragmentShader:GL+`
-    uniform float uLit, uStars; varying vec3 vW;
+    uniform float uLit; varying vec3 vW;
     float box(vec2 p, vec2 b){ vec2 d = abs(p)-b; return length(max(d,0.)) + min(max(d.x,d.y),0.); }
     void main(){
       vec2 p = vW.xz;
@@ -187,11 +176,6 @@
         c = vec3(.03,.03,.035);
         float dash = step(.5, fract((p.x + p.y)/6.));
         c += vec3(.55)*smoothstep(.15,0., min(abs(p.y-70.), abs(p.x-104.)))*dash;
-        // 车流光点
-        float carA = smoothstep(1.4, 0., abs(fract(p.x/90. - uTime*.05) - .5)*90.)*smoothstep(2.,0.,abs(p.y-67.));
-        float carB = smoothstep(1.4, 0., abs(fract(p.x/70. + uTime*.07) - .5)*70.)*smoothstep(2.,0.,abs(p.y-73.));
-        float carC = smoothstep(1.4, 0., abs(fract(p.y/80. - uTime*.06) - .5)*80.)*smoothstep(2.,0.,abs(p.x-101.));
-        c += vec3(1.,.25,.15)*carA*2.5 + vec3(1.,.9,.7)*carB*3. + vec3(1.,.85,.6)*carC*2.5;
       }
       // 路灯光池
       vec2 lp = vec2(mod(p.x, 24.)-12., p.y - 62.);
@@ -201,8 +185,6 @@
       c += vec3(1.,.68,.35)*pool*.35*uLit;
       // 窗光投在地面
       c += vec3(1.,.7,.4)*.06*uLit*exp(-max(camp,0.)*.08);
-      // 星河倒影的细碎闪光
-      c += vec3(.6,.7,1.)*step(.997, hash(floor(p*2.)))*uStars*.35*(.5+.5*sin(uTime*3.+p.x));
       gl_FragColor = vec4(fogMix(c, length(cameraPosition - vW)), 1.);
     }`}));
   scene.add(ground);
@@ -231,88 +213,22 @@
         vec2 fr = fract(f/vec2(3.2,3.));
         float win = step(.18, fr.x)*step(fr.x, .82)*step(.25, fr.y)*step(fr.y, .8);
         float r = hash(cell + vS*31.);
-        float lit = step(r, .08 + .22*uLit + .3*uBeam);
+        float lit = step(r, .05 + .13*uLit + .1*uBeam);
         vec3 wc = mix(vec3(1.,.72,.4), vec3(.85,.9,1.), step(.7, hash(cell*1.7+vS)));
         vec3 c = vec3(.016,.018,.03)*(.6+.4*n.y) + vec3(.03,.04,.08)*max(dot(n, normalize(vec3(-.45,.75,.4))),0.);
-        c += win*lit*wc*(.55 + 1.2*uBeam)*step(n.y, .5)*step(vW.y, vL.y*1e6);
-        c += vec3(2.,.15,.1)*step(.995, vL.y)*step(.5,n.y)*step(length(vL.xz), .06)*(.5+.5*sin(uTime*3.+vS*10.));
+        c += win*lit*wc*(.075 + .18*uBeam)*step(n.y, .5)*step(vW.y, vL.y*1e6);
         gl_FragColor = vec4(fogMix(c, length(cameraPosition - vW)*.55), 1.);
       }`}), spots.length);
     const m = new T.Matrix4();
     spots.forEach((s,i)=>{ const w = rnd(16,28), d = rnd(14,20); m.compose(new T.Vector3(s[0],0,s[1]), new T.Quaternion(), new T.Vector3(w, s[2], d)); mesh.setMatrixAt(i, m); seeds[i] = Math.random(); });
     geo.setAttribute('aSeed', new T.InstancedBufferAttribute(seeds, 1));
-    scene.add(mesh); G._city = spots;
+    scene.add(mesh);
   })();
 
-  // ------------------------------------------------------------ GPU 粒子星系（星系 / 火 / 升腾 三态变形）
+  // 班级相册和火焰的中心坐标
   const GAL_POS = new T.Vector3(-20, 190, -260);
   // 聚合点在校园上方的夜空，火光与建筑保持距离。
   const FIRE_POS = new T.Vector3(-20,156,15);
-  const galaxy = (function(){
-    const N = 70000;
-    const g = new T.BufferGeometry();
-    const pos = new Float32Array(N*3), seed = new Float32Array(N*4), par = new Float32Array(N*4);
-    for(let i=0;i<N;i++){
-      const arm = i%3, core = Math.random() < .18;
-      const r = core ? Math.pow(Math.random(), 2.2)*.28 : .12 + Math.pow(Math.random(), .9)*.95;
-      const spread = (core ? 1.2 : .38)*(1.2 - r*.6);
-      const a = arm*2.094 + r*5.2 + (Math.random()-.5)*spread + (Math.random()-.5)*.25;
-      const hgt = (Math.random()-.5)*(core ? .05 : .035)*(1.-r*.5);
-      par[i*4] = r; par[i*4+1] = a; par[i*4+2] = hgt; par[i*4+3] = core ? 0 : (Math.random()<.04 ? 2 : 1);
-      seed[i*4] = Math.random(); seed[i*4+1] = Math.random(); seed[i*4+2] = Math.random(); seed[i*4+3] = Math.random();
-    }
-    g.setAttribute('position', new T.BufferAttribute(pos, 3));
-    g.setAttribute('aSeed', new T.BufferAttribute(seed, 4));
-    g.setAttribute('aPar', new T.BufferAttribute(par, 4));
-    g.boundingSphere = new T.Sphere(new T.Vector3(), 1e5);
-    const mat = new T.ShaderMaterial({uniforms:Object.assign({uGalPos:{value:GAL_POS}, uFirePos:{value:FIRE_POS}}, U), transparent:true, depthWrite:false, blending:T.AdditiveBlending,
-      vertexShader:`
-      uniform float uTime, uPx, uFire, uRise, uGal, uMouseOn, uPhoto; uniform vec3 uGalPos, uFirePos, uMouse;
-      attribute vec4 aSeed, aPar; varying vec3 vCol; varying float vA;
-      void main(){
-        float r = aPar.x, a = aPar.y;
-        float ang = a + uTime*.035/(.25 + r);
-        vec3 gp = vec3(cos(ang)*r, aPar.z, sin(ang)*r)*240.;
-        // 星系倾斜
-        float tilt = 1.0; gp = vec3(gp.x, gp.y*cos(tilt) - gp.z*sin(tilt), gp.y*sin(tilt) + gp.z*cos(tilt));
-        gp += uGalPos;
-        // 星河先旋入发光的核心，火焰升起时让出亮度。
-        float fh = aSeed.x;
-        float fa = aSeed.y*6.2832 + uTime*.9 + fh*3.;
-        float fr = 11.*sqrt(aSeed.w);
-        vec3 fp = uFirePos + vec3(cos(fa)*fr, (fh-.8)*13., sin(fa)*fr);
-        // 升腾：从各楼层窗口升起的微光
-        float life = fract(uTime*.05*(.5 + aSeed.z) + aSeed.w);
-        vec3 rp = vec3(-90. + aSeed.x*175., 4. + aSeed.y*16. + life*260., -42. + aSeed.z*95.);
-        rp.x += sin(life*8. + aSeed.y*20.)*6.; rp.z += cos(life*7. + aSeed.x*20.)*6.;
-        float rw = uRise*step(aSeed.w, .2)*(1.-uFire);
-        vec3 p = mix(gp, fp, uFire);
-        p = mix(p, rp, rw);
-        // 鼠标引力：星尘向光标汇聚旋绕
-        vec3 dm = uMouse - p; float dl = length(dm);
-        float pull = uMouseOn*exp(-dl*.012)*.55*(1.-uFire);
-        p += dm*pull + vec3(-dm.z, 0., dm.x)/max(dl,1.)*pull*14.;
-        vec4 mv = modelViewMatrix*vec4(p, 1.);
-        gl_Position = projectionMatrix*mv;
-        float sz = (aPar.w == 0. ? 2.2 : (aPar.w == 2. ? 4.5 : 1.5))*(.6 + aSeed.x*.9);
-        sz = mix(sz, .55, uFire);
-        gl_PointSize = sz*uPx*.0016*(380./max(-mv.z, 1.))*mix(1., .55, rw);
-        vec3 coreC = vec3(1.,.82,.55), armC = mix(vec3(.55,.68,1.), vec3(.9,.92,1.), aSeed.y), hii = vec3(1.,.45,.62);
-        vCol = aPar.w == 0. ? coreC : (aPar.w == 2. ? hii : armC);
-        vCol = mix(vCol, mix(vec3(1.,.084,.002), vec3(1.,.46,.03), fh), uFire);
-        vCol = mix(vCol, vec3(1.,.82,.55), rw*.8);
-        vA = (aPar.w == 0. ? .9 : .65)*mix(1., (1.-fh)*1.3, uFire)*mix(uGal, 1., max(uFire, rw));
-        vA *= mix(1., smoothstep(1., .6, life)*smoothstep(0., .08, life)*1.6, rw);
-        vA *= .75 + .25*sin(uTime*3. + aSeed.w*50.);
-        vA *= (1. - .56*uPhoto)*(1.-smoothstep(.53,.93,uFire));
-      }`, fragmentShader:`
-      varying vec3 vCol; varying float vA;
-      void main(){ vec2 c = gl_PointCoord - .5; float d = length(c); float a = smoothstep(.5, 0., d); a = a*a + smoothstep(.12, 0., d)*.6;
-        gl_FragColor = vec4(vCol*a*vA*.95, 1.); }`});
-    const pts = new T.Points(g, mat); pts.frustumCulled = false; scene.add(pts);
-    return {pts, mat};
-  })();
-
   // 火焰体积采样。低频气流带动整簇火舌，高频扰动卷起边缘。
   function makeFlame(){
     const data = new Uint8Array(256*256*4);
@@ -327,7 +243,7 @@
     const group = new T.Group();
     group.position.copy(FIRE_POS);
     const flame = new T.Mesh(new T.PlaneGeometry(56,64),new T.ShaderMaterial({
-      uniforms:{uTime:U.uTime,uFire:U.uFire,uNoise:{value:noise}},
+      uniforms:{uTime:{value:0},uFire:U.uFire,uNoise:{value:noise}},
       transparent:true,depthWrite:false,
       vertexShader:`
         varying vec2 vUv;
@@ -391,37 +307,6 @@
         }`
     }));
     group.add(flame);
-    const count=132, seeds=new Float32Array(count*3);
-    for(let i=0;i<seeds.length;i++) seeds[i]=Math.random();
-    const geo=new T.BufferGeometry();
-    geo.setAttribute('position',new T.BufferAttribute(seeds,3));
-    const embers = new T.Points(geo,new T.ShaderMaterial({
-      uniforms:U,transparent:true,depthWrite:false,blending:T.AdditiveBlending,
-      vertexShader:`
-        uniform float uFire,uPx,uTime; varying float vLife,vTilt;
-        void main(){
-          float seed=position.z;
-          float age=fract(position.x+uTime*(.18+.22*seed));
-          float phase=position.y*6.28318+age*1.8;
-          float radius=7.+seed*6.+age*8.;
-          vec3 p=vec3(radius*cos(phase),-20.+age*(38.+23.*seed),radius*sin(phase));
-          p.x+=age*3.*sin(seed*41.+age*12.);
-          vec4 mv=modelViewMatrix*vec4(p,1.);
-          gl_Position=projectionMatrix*mv;
-          gl_PointSize=clamp(uPx*(.005+.007*seed)*115./max(1.,-mv.z),3.,17.);
-          vLife=smoothstep(.63,1.,uFire)*smoothstep(0.,.12,age)*(1.-smoothstep(.55,1.,age))*(.7+.3*sin(phase*23.));
-          vTilt=.5*sin(phase);
-        }`,
-      fragmentShader:`
-        varying float vLife,vTilt;
-        void main(){vec2 p=gl_PointCoord-.5;p.x+=vTilt*p.y;
-          float s=exp(-dot(p,p)*17.)*.16+exp(-dot(p*p,vec2(240.,27.)));
-          gl_FragColor=vec4(vec3(2.,.53,.024)*vLife*s,1.);}
-      `
-    }));
-    embers.frustumCulled=false;
-    embers.renderOrder=3;
-    group.add(embers);
     scene.add(group);
     return group;
   }
@@ -436,7 +321,6 @@
         firelight.scale.setScalar((.45+.55*amount)*Math.min(1,cam.aspect*1.75,photoBox.height/innerHeight*1.43));
       }
     }
-    galaxy.pts.visible=amount<.93;
   }
 
   // ------------------------------------------------------------ 后期：自研 Bloom（双 Kawase）+ ACES + 暗角 + 颗粒
@@ -471,8 +355,6 @@
       c = pow(c, vec3(1./2.2));
       float v = smoothstep(1.25, .35, length((vUv-.5)*vec2(uRes.x/uRes.y, 1.)));
       c *= mix(.55, 1., v);
-      float gr = fract(sin(dot(vUv*uRes + uTime*61., vec2(12.9898,78.233)))*43758.5453);
-      c += (gr-.5)*.025;
       c = mix(c, vec3(1.,.93,.8), uFade);
       gl_FragColor = vec4(c, 1.);
     }`});
@@ -627,57 +509,6 @@
     });
     return grp;
   }
-  function motes(n, box, origin, color){
-    const g = new T.BufferGeometry(); const p = new Float32Array(n*3), s = new Float32Array(n);
-    for(let i=0;i<n;i++){ p[i*3] = (Math.random()-.5)*box[0]; p[i*3+1] = Math.random()*box[1]; p[i*3+2] = (Math.random()-.5)*box[2]; s[i] = Math.random(); }
-    g.setAttribute('position', new T.BufferAttribute(p, 3)); g.setAttribute('aS', new T.BufferAttribute(s, 1));
-    const m = new T.ShaderMaterial({uniforms:Object.assign({uC:{value:new T.Color(color)}, uH:{value:box[1]}}, U), transparent:true, depthWrite:false, blending:T.AdditiveBlending, vertexShader:`
-      uniform float uTime, uPx, uH; attribute float aS; varying float vA;
-      void main(){ vec3 q = position; q.y = mod(q.y + uTime*(.03 + aS*.06), uH); q.x += sin(uTime*.3 + aS*30.)*.2; q.z += cos(uTime*.25 + aS*20.)*.2;
-        vec4 mv = modelViewMatrix*vec4(q,1.); gl_Position = projectionMatrix*mv; gl_PointSize = (1.5 + aS*2.)*uPx*.0016*(6./max(-mv.z,.2)); vA = .3 + .7*fract(aS*13.7); }`,
-      fragmentShader:`uniform vec3 uC; uniform float uSun; varying float vA; void main(){ float d = length(gl_PointCoord-.5); gl_FragColor = vec4(uC*smoothstep(.5,0.,d)*vA*.8, 1.); }`});
-    const pts = new T.Points(g, m); pts.position.copy(origin); pts.frustumCulled = false; return pts;
-  }
-  // 仅晨间三看使用五角星。共用教室浮尘的三维坐标，每颗有独立的明暗与漂浮节奏。
-  let roomDust, morningStars;
-  const morningLight={value:1};
-  function starMotes(dust){
-    const g = dust.geometry.clone();
-    g.setDrawRange(0, 130);
-    const material = new T.ShaderMaterial({uniforms:{...U,uMorning:morningLight}, transparent:true, depthWrite:false,
-      vertexShader:`
-        attribute float aS;
-        uniform float uTime,uPx;
-        varying float light,angle;
-        void main(){
-          vec3 p = position;
-          float phase = aS*57. + uTime*(.8+aS*.52);
-          p.y = mod(p.y + uTime*(.026+.03*aS), 3.45);
-          p.xz += .15*vec2(cos(phase*.34),sin(phase*.42));
-          vec4 mv = modelViewMatrix*vec4(p,1.);
-          gl_Position = projectionMatrix*mv;
-          light = (.78+.22*sin(phase))*smoothstep(.25,1.2,-mv.z)*smoothstep(0.,.35,p.y)*(1.-smoothstep(3.15,3.45,p.y));
-          angle = .34*sin(phase*.59);
-          gl_PointSize = clamp(uPx*.032,21.,48.)*(.86+.36*aS)*clamp(6./max(-mv.z,.1),.82,1.6);
-        }`,
-      fragmentShader:`
-        varying float light,angle;
-        uniform float uMorning;
-        void main(){
-          vec2 p = gl_PointCoord*2.-1.;
-          float r = length(p);
-          float a = abs(mod(atan(p.x,-p.y)+angle+.628319,1.256637)-.628319);
-          float edge = r*(cos(a)+2.15*sin(a));
-          float star = 1.-smoothstep(.71,.87,edge);
-          float glow = .23*exp(-4.*r*r);
-          vec3 gold = mix(vec3(2.3,1.28,.30),vec3(1.62,.57,.055),smoothstep(.08,.73,edge));
-          gl_FragColor = vec4(gold, uMorning*light*(star*.95+glow*(1.-star)));
-        }`});
-    const stars = new T.Points(g,material);
-    stars.frustumCulled = false;
-    return stars;
-  }
-
   // 课桌布局：8 列（两两成组）× 6 行
   const DESKS = [];
   (function(){ const colX = []; let x = -3.45; for(let c=0;c<8;c++){ colX.push(x); x += .66 + (c%2 ? .52 : 0); }
@@ -705,9 +536,6 @@
     inst.desk = mkInst('Desk', DESKS.length); inst.chair = mkInst('Chair', DESKS.length); inst.book = mkInst('Books', DESKS.length); inst.paper = mkInst('Paper', PAPERS.length);
     ['Broom','Mop','Bucket','Dustpan','Bin'].forEach(n=>{ const g = new T.Group(); add(n, g); room.add(g); tools[n] = g; });
     room.add(shafts());
-    roomDust = motes(500,[8.6,3.5,7.6],new T.Vector3(),0xffe2b0);
-    morningStars = starMotes(roomDust);
-    room.add(roomDust, morningStars);
     updateRoom(true);
   }
   // 工具：凌乱 vs 归位（后墙角）
@@ -771,7 +599,6 @@
         float d = fbm(vec3(vL.x*1.5, vL.y*.3 - uTime*.2, vL.z*1.5));
         gl_FragColor = vec4(vec3(1.,.92,.85)*pow(f, 2.)*(vL.y/17.6)*(.025+.05*d), 1.); }`}));
     cave.add(cone);
-    cave.add(motes(400, [4.5, 17, 4.5], new T.Vector3(0,0,0), 0xffd8d0));
   }
 
   // ------------------------------------------------------------ 校园装配
@@ -803,33 +630,7 @@
       spots.forEach((s,i)=>{ const sc = .8 + Math.random()*.45; _m.compose(_v.set(s[0], 0, s[1]), _q.setFromEuler(_e.set(0, Math.random()*6, 0)), _s.set(sc, sc*(.9+Math.random()*.3), sc)); im.setMatrixAt(i, _m); });
       campusGroup.add(im);
     });
-    // 路灯（发光点）
-    const lampG = new T.BufferGeometry(); const lp = [];
-    for(let x=-96; x<=96; x+=24) lp.push(x+12, 7, 62);
-    for(let z=-60; z<=60; z+=24) lp.push(96, 7, z+12);
-    for(let i=0;i<10;i++) lp.push(-120 + i*12, 5, 30);
-    lampG.setAttribute('position', new T.Float32BufferAttribute(lp, 3));
-    const lamps = new T.Points(lampG, new T.ShaderMaterial({uniforms:U, transparent:true, depthWrite:false, blending:T.AdditiveBlending, vertexShader:`uniform float uPx, uLit; varying float vL; void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv; gl_PointSize = uPx*.012*(60./max(-mv.z,1.)); vL = uLit; }`,
-      fragmentShader:`varying float vL; void main(){ float d = length(gl_PointCoord-.5); gl_FragColor = vec4(vec3(1.,.75,.45)*(smoothstep(.5,0.,d)*.6 + smoothstep(.1,0.,d)*2.)*vL, 1.); }`}));
-    lamps.frustumCulled = false; campusGroup.add(lamps);
   }
-
-  // ------------------------------------------------------------ 家校光束：从教学楼射向各家窗口
-  const beams = (function(){
-    const N = 26, g = new T.BufferGeometry(); const P = [], S = [];
-    const homes = () => G._city.slice(0, 26);
-    homes().forEach((h,i)=>{ const a = new T.Vector3(-10 + (i%5)*12, 14, -10), b = new T.Vector3(h[0], h[2]*(.3+Math.random()*.5), h[1] + (h[1] > 0 ? -8 : 8));
-      for(let k=0;k<40;k++){ const t = k/39; const p = a.clone().lerp(b, t); p.y += Math.sin(t*Math.PI)*40; P.push(p.x, p.y, p.z); S.push(t, i/N); } });
-    g.setAttribute('position', new T.Float32BufferAttribute(P, 3)); g.setAttribute('aT', new T.Float32BufferAttribute(S, 2));
-    const m = new T.ShaderMaterial({uniforms:U, transparent:true, depthWrite:false, blending:T.AdditiveBlending, vertexShader:`
-      uniform float uTime, uPx, uBeam; attribute vec2 aT; varying float vA;
-      void main(){ vec4 mv = modelViewMatrix*vec4(position,1.); gl_Position = projectionMatrix*mv;
-        float head = fract(uTime*.25 + aT.y*.37); float d = abs(aT.x - head);
-        vA = (smoothstep(.12, 0., d)*1.4 + .12)*uBeam*smoothstep(0., uBeam*1.2, aT.x*0.+uBeam);
-        gl_PointSize = uPx*.004*(120./max(-mv.z,1.))*(1. + smoothstep(.12,0.,d)*2.); }`,
-      fragmentShader:`varying float vA; void main(){ float d = length(gl_PointCoord-.5); gl_FragColor = vec4(vec3(1.,.82,.55)*smoothstep(.5,0.,d)*vA, 1.); }`});
-    const pts = new T.Points(g, m); pts.frustumCulled = false; scene.add(pts); return pts;
-  })();
 
   // ------------------------------------------------------------ 照片星：星辰六班 30 张照片化作星辰
   const photoGroup = new T.Group(); photoGroup.renderOrder=5; scene.add(photoGroup);
@@ -880,15 +681,11 @@
     });
   };
   // 三条相邻的椭圆轨道：远处的照片更小，近处略微向观众转动。
-  let albumTime=0, previousFrame=0;
   const albumShift = new T.Vector3();
-  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  function updatePhotos(now){
+  function updatePhotos(){
     const strength=U.uPhoto.value;
     photoGroup.visible = strength>.01 && world==='campus' && !!G.onPhoto && photoList.length>0;
-    const dt=Math.min(.12,(now-previousFrame)*.001); previousFrame=now;
     if(!photoGroup.visible) return;
-    if(!drag && !reduceMotion.matches) albumTime+=dt;
     const {width:w,height:h,left,top}=photoBox;
     const unit = 2*311.45*Math.tan(cam.fov*Math.PI/360)/innerHeight;
     const size = Math.min(w*.117,h*.135);
@@ -899,7 +696,7 @@
     photoGroup.quaternion.copy(cam.quaternion);
     for(const m of photoList){
       const {aspect,phase,ring}=m.userData;
-      const a=phase+albumTime*(.102-ring*.022)-orbit.yaw;
+      const a=phase-orbit.yaw;
       const x=Math.cos(a),y=Math.sin(a),r=(.31+.345*ring)*strength;
       const depth=(x*.085+y*(.095+orbit.pitch*.18))*r;
       const perspective=1-depth;
@@ -960,10 +757,6 @@
   let pendingView, currentView;
   G.view = function(name, dur){
     const v = VIEWS[name]; if(!v) return; const r = resolve(v);
-    if(morningStars){
-      morningStars.visible = !!document.querySelector('.slide.on[data-mod="morning"]');
-      roomDust.visible = !morningStars.visible;
-    }
     if(photoGroup.visible && !document.querySelector('.slide.on[data-mod="stars"]')){
       photoGroup.visible = false;
       U.uPhoto.value=0;
@@ -977,6 +770,12 @@
     if(name==='photos') fitPhotos();
     if(hoverP) hoverPick(null);
     orbit.ty = orbit.tp = 0; orbit.tz = 1; cave.userData.climb = name==='cave' ? 0 : null;
+    if(name==='hall'){
+      orbit.yaw=orbit.pitch=0; orbit.zoom=1;
+      for(let i=anims.length-1;i>=0;i--) if(anims[i].u===compM.uniforms.uFade) anims.splice(i,1);
+      compM.uniforms.uFade.value=0;
+      dur=0;
+    }
     if(r.w !== world || dur===0){
       // 换"世界"：一道金色闪光中穿越
       if(dur!==0){ flash(); pendingView=setTimeout(()=>{ world = r.w; camF.p.copy(r.p); camF.l.copy(r.l); tw = null; }, 260); }
@@ -1053,7 +852,7 @@
     return {x:(sx - (innerWidth/2 - 800*s))/s, y:(sy - (innerHeight/2 - 450*s))/s, vis:_p.z < 1 && _p.z > -1}; }
   G.stageXY = stageXY;
 
-  // ------------------------------------------------------------ 交互：拖动环顾、滚轮推拉、星尘随光标、点照片星
+  // ------------------------------------------------------------ 交互：拖动环顾、滚轮推拉、点照片
   let drag = null, pendingPhoto = null;
   cv.addEventListener('pointerdown', e=>{
     if(!e.isPrimary || e.button!==0) return;
@@ -1081,13 +880,10 @@
       if(world==='cave' && cave.userData.climb!=null){ G.caveClimb(cave.userData.climb - dy*.0015); window.dispatchEvent(new CustomEvent('caveclimb', {detail:cave.userData.climb})); drag.y = e.clientY; }
       else if(currentView==='photos'){ orbit.ty=drag.yaw-dx*4.2/innerWidth; orbit.tp=Math.max(-.5,Math.min(.5,drag.pitch+dy*2.4/innerHeight)); }
       else { orbit.ty = drag.yaw - dx*.004; orbit.tp = Math.max(-.6, Math.min(.5, drag.pitch + dy*.003)); } }
-    // 光标在 3D 中的位置：用于星尘引力
-    const ndc = new T.Vector2(e.clientX/innerWidth*2-1, -e.clientY/innerHeight*2+1);
-    const ray = new T.Raycaster(); ray.setFromCamera(ndc, cam);
-    U.uMouse.value.copy(ray.ray.origin).addScaledVector(ray.ray.direction, Math.min(420, camF.p.distanceTo(GAL_POS)*.9));
     hoverPick(!drag && e.pointerType==='mouse' && e.target===cv ? e : null);
   });
   addEventListener('wheel', e=>{
+    if(currentView==='hall') return;
     if(e.target.closest && e.target.closest('.panel,.scroll,#menu,#zoom,#type-panel,.orbit,.f4-stars')) return;
     if(world==='cave' && cave.userData.climb!=null){ G.caveClimb(cave.userData.climb + e.deltaY*.0006); window.dispatchEvent(new CustomEvent('caveclimb', {detail:cave.userData.climb})); return; }
     orbit.tz = Math.max(.45, Math.min(1.8, orbit.tz*(1 + e.deltaY*.0009)));
@@ -1103,14 +899,14 @@
     return hit?.object || null;
   }
   function hoverPick(e){ const m = nearestPhoto(e); if(m !== hoverP){ if(hoverP) hoverP.material.uniforms.uHover.value = 0; hoverP = m; if(m) m.material.uniforms.uHover.value = 1; cv.style.cursor = m ? 'pointer' : ''; } }
-  G.mouseStars = on=>{ G.set('mouseOn', on ? 1 : 0, 800); };
-
   // ------------------------------------------------------------ 循环
   addEventListener('resize', ()=>{ R.setSize(innerWidth, innerHeight); cam.aspect = innerWidth/innerHeight; cam.updateProjectionMatrix(); U.uPx.value = innerHeight*DPR; buildRT(); });
   const look = new T.Vector3();
   function frame(now){
     requestAnimationFrame(frame);
-    const t = now*.001; U.uTime.value = t;
+    if(currentView==='hall') return;
+    // 背景光照恒定，只让手动触发的火焰使用时间。
+    if(firelight) firelight.children[0].material.uniforms.uTime.value=now*.001;
     for(let i=anims.length-1;i>=0;i--){ const a = anims[i]; const k = Math.min(1, (now - a.t0)/a.d); a.u.value = a.a + (a.b - a.a)*ease(k); if(k>=1){ anims.splice(i,1); a.done && a.done(); } }
     if(tw){ const k = Math.min(1, (now - tw.t0)/tw.d), e = ease(k);
       camF.p.lerpVectors(camS.p, camT.p, e); camF.p.y += Math.sin(e*Math.PI)*tw.lift; camF.l.lerpVectors(camS.l, camT.l, e); if(k>=1) tw = null; }
@@ -1120,7 +916,7 @@
       camF.p.lerp(target, .08); camF.l.lerp(new T.Vector3(Math.cos(a+1.2)*.6, 6 + c*12, Math.sin(a+1.2)*.6).add(CV), .08); }
     orbit.yaw += (orbit.ty - orbit.yaw)*.08; orbit.pitch += (orbit.tp - orbit.pitch)*.08; orbit.zoom += (orbit.tz - orbit.zoom)*.08;
     const off = camF.p.clone().sub(camF.l);
-    const sph = new T.Spherical().setFromVector3(off); sph.theta += orbit.yaw + (world==='room' ? 0 : Math.sin(t*.12)*.012); sph.phi = Math.max(.08, Math.min(Math.PI-.1, sph.phi - orbit.pitch)); sph.radius *= orbit.zoom;
+    const sph = new T.Spherical().setFromVector3(off); sph.theta += orbit.yaw; sph.phi = Math.max(.08, Math.min(Math.PI-.1, sph.phi - orbit.pitch)); sph.radius *= orbit.zoom;
     if(world==='room') sph.radius = Math.min(sph.radius, 6.2);
     cam.position.copy(camF.l).add(new T.Vector3().setFromSpherical(sph));
     if(world==='room'){ const lp = cam.position.clone().sub(CR); lp.x = Math.max(-4.3, Math.min(4.3, lp.x)); lp.z = Math.max(-3.7, Math.min(3.7, lp.z)); lp.y = Math.max(.4, Math.min(3.4, lp.y)); cam.position.copy(lp.add(CR)); }
@@ -1129,7 +925,6 @@
     const w=innerWidth, h=innerHeight, compact=w/h<=1.2, scale=Math.min(w/1600,h/900);
     const floorView=currentView==='floor';
     const focused=world==='room' && (floorView || currentView==='board' || currentView==='tools');
-    morningLight.value += ((focused?0:1)-morningLight.value)*.17;
     const frontWall=world==='room' && (currentView==='front'||currentView==='back');
     const focal=focused ? (compact ? Math.min(w*.98,h*.63) : (floorView ? 954 : 885)*scale) :
       frontWall && compact ? Math.min(w*1.28,h*.93) : 0;
@@ -1151,7 +946,7 @@
       a.el.style.transform=`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
       a.el.style.visibility=q.vis && world==='room' ? '' : 'hidden';
     });
-    updatePhotos(now);
+    updatePhotos();
     updateFire();
     post();
   }

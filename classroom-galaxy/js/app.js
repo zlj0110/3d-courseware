@@ -14,10 +14,16 @@
   document.querySelectorAll('.fx-split').forEach(el=>{ let i = 0; const walk = n=>{ [...n.childNodes].forEach(c=>{ if(c.nodeType===3){ const fr = document.createDocumentFragment(); [...c.textContent].forEach(ch=>{ if(ch==='\n') return; const s = document.createElement('span'); s.className = 'ch'; s.style.setProperty('--c', i++); s.textContent = ch===' ' ? '\u00a0' : ch; fr.appendChild(s); }); c.replaceWith(fr); } else if(c.nodeType===1) walk(c); }); }; walk(el); });
   slides.forEach(s=>s.querySelectorAll('.rv').forEach((e,i)=>{ if(!e.style.getPropertyValue('--i')) e.style.setProperty('--i', i); }));
 
-  // 顶部星链
+  // 章节标题随当前页更新，底部目录仍可跳转至任意页。
   const chain = document.getElementById('chain');
-  chain.innerHTML = `<div class="logo"><i></i>守好一间教室 · 微光星河</div><div class="links">${CH.map((c,i)=>`<button class="st" data-m="${i}">${c}</button>`).join('')}</div>`;
-  chain.onclick = e=>{ const b = e.target.closest('.st'); if(!b) return; const i = slides.findIndex(s=>+s.dataset.m===+b.dataset.m); if(i>=0) go(i); };
+  const heading = chain.querySelector('.logo span');
+  const headings = [
+    '守好一间教室 · 微光星河',
+    '一、点亮微光 在细碎坚守里涵养秩序底色',
+    '二、看见微光 让每一颗星都有属于自己的光',
+    '三、汇聚微光 在实践活动中彼此照亮',
+    '四、汇成星河 家校同向守护满天星光'
+  ];
   const menu = document.getElementById('menu');
   menu.querySelector('.grid').innerHTML = slides.map((s,i)=>`<button data-i="${i}"><b>${String(i+1).padStart(2,'0')} · ${CH[+s.dataset.m]}</b>${s.dataset.title}</button>`).join('');
   menu.onclick = e=>{ const b = e.target.closest('button[data-i]'); if(b){ menu.classList.remove('open'); go(+b.dataset.i); } else if(e.target===menu) menu.classList.remove('open'); };
@@ -31,13 +37,15 @@
     clearTimeout(coverHint); clearTimeout(hintT); hintEl.classList.remove('on');
     const s = slides[i];
     if(cur>=0) slides[cur].querySelectorAll('[data-root]').forEach(r=>r._leave && r._leave());
+    document.body.classList.toggle('still-hall', s.dataset.view==='hall');
     slides.forEach((x,k)=>x.classList.toggle('on', k===i));
     document.querySelectorAll('video,audio').forEach(v=>{ if(!s.contains(v)) v.pause(); });
     window.speechSynthesis && speechSynthesis.cancel();
     const Gx = window.Galaxy;
     if(Gx && Gx.ready){ Gx.clearAnchors(); Gx.view(s.dataset.view || 'cover'); }
     const m = +s.dataset.m;
-    chain.querySelectorAll('.st').forEach(x=>{ const k = +x.dataset.m; x.classList.toggle('on', k===m); x.classList.toggle('done', k<m); });
+    heading.textContent = s.dataset.heading || headings[m] || headings[0];
+    chain.classList.toggle('chapter',m>=1 && m<=4);
     cnt.textContent = `${i+1} / ${N}`; prog.style.width = ((i+1)/N*100) + '%';
     history.replaceState(null, '', '#' + (i+1));
     cur = i;
@@ -81,15 +89,16 @@
   // 图片放大
   const zoom = document.getElementById('zoom'); zoom.onclick = ()=>zoom.style.display = 'none';
   window.zoomImg = src=>{ zoom.querySelector('img').src = src; zoom.style.display = 'flex'; };
-  document.addEventListener('click', e=>{ const img = e.target.closest('.ph'); if(img) zoomImg(img.src); });
+  document.addEventListener('click', e=>{
+    const img = e.target.closest('.ph') || e.target.closest('.example-photo')?.querySelector('img');
+    if(img) zoomImg(img.src);
+  });
 
   // 轻柔的"叮"：Web Audio 合成，不依赖音频文件
   let ac;
   window.chime = (f=880, d=.9, v=.08)=>{ if(!window.soundOn) return; try{ ac = ac || new (window.AudioContext||window.webkitAudioContext)();
     const t = ac.currentTime; [1, 2.01, 3.02].forEach((k,j)=>{ const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f*k; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v/(j+1), t+.01); g.gain.exponentialRampToValueAtTime(.0001, t+d); o.connect(g).connect(ac.destination); o.start(t); o.stop(t+d); }); }catch(e){} };
-  function sparks(n=60){ for(let i=0;i<n;i++){ const c = document.createElement('i'); c.className = 'spark'; c.style.cssText = `position:absolute;left:${800+(Math.random()-.5)*300}px;top:${520+(Math.random()-.5)*120}px;width:6px;height:6px;border-radius:50%;background:${['#ffd58a','#fff','#ff9db0','#9fc8ff'][i%4]};box-shadow:0 0 12px #ffd58a;pointer-events:none;transition:transform 1.8s cubic-bezier(.1,.8,.2,1),opacity 1.8s`; stage.appendChild(c);
-    requestAnimationFrame(()=>{ c.style.transform = `translate(${(Math.random()-.5)*1100}px,${-Math.random()*620}px) scale(${.5+Math.random()})`; c.style.opacity = 0; }); setTimeout(()=>c.remove(), 1900); } }
-  function cheer(txt){ sparks(); [784, 988, 1175].forEach((f,i)=>setTimeout(()=>chime(f, 1.2, .07), i*120)); if(txt) showHint('✦ ' + txt); }
+  function cheer(txt){ [784, 988, 1175].forEach((f,i)=>setTimeout(()=>chime(f, 1.2, .07), i*120)); if(txt) showHint('✦ ' + txt); }
   window.cheer = cheer;
 
   function boot(){

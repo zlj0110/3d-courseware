@@ -10,22 +10,23 @@
 <link rel="stylesheet" href="css/edits.css">
 <link rel="stylesheet" href="css/mobile.css">
 <link rel="stylesheet" href="css/reel.css">
+<link rel="stylesheet" href="css/lesson.css?v=review1">
 </head>
 <body>
 <canvas id="gl"></canvas>
+<div id="hall-backdrop" aria-hidden="true"><img src="assets/school.jpg" alt=""></div>
 <div id="loader"><div class="ring"></div><b>正在点亮星河</b><span>校园模型加载中…</span></div>
 
 <div id="stage">
-  <header id="chain"></header>
+  <header id="chain"><div class="logo"><i></i><span></span></div></header>
 
   <!-- 01 封面 -->
   <section class="slide" data-title="封面 · 让教室成为微光汇聚的星河" data-m="0" data-view="cover" data-mod="cover">
     <div class="cover" data-root="cover">
-      <div class="badge rv">渭滨一校 · 中学部 · 星辰六班</div>
       <h1 class="title fx-split">让教室成为<br>微光汇聚的星河</h1>
       <p class="sub rv">—— 守好一间教室的实践与感悟</p>
       <p class="who rv">班主任 &nbsp;王晓薇</p>
-      <button class="btn-glow rv" data-act="light">✦ 点亮这所学校</button>
+      <button class="btn-glow rv" data-goto="1">进入课堂　›</button>
       <p class="tip rv">夜色里的渭滨一校 · 依据学校建筑平面图建模 · 拖动画面环顾 · 滚轮推近</p>
     </div>
   </section>
@@ -48,24 +49,24 @@
   </section>
 
   <!-- 03 核心 -->
-  <section class="slide" data-title="守好一间教室 · 三个“每一个”" data-m="0" data-view="sky" data-mod="core">
+  <section class="slide" data-title="守好一间教室 · 三个“每一个”" data-m="1" data-view="sky" data-mod="core">
     <div data-root="core">
       <div class="panel top-left rv">
         <div class="kicker">两年多班主任 · 我的理解</div>
         <h2 class="h2">守好一间教室</h2>
         <p>看见个体的<b>微光</b>，接纳彼此的<b>不同</b>，<br>最终汇聚成<b>集体向上的力量</b>。</p>
-        <p class="dim">点亮夜空中的三颗星 ↗</p>
+        <div class="values">
+          <button data-k="0" aria-pressed="false"><b>看见</b>每一个</button>
+          <button data-k="1" aria-pressed="false"><b>善待</b>每一个</button>
+          <button data-k="2" aria-pressed="false"><b>成就</b>每一个</button>
+        </div>
       </div>
-      <div class="sky-tags">
-        <button class="star-tag" data-k="0"><i></i><span><b>看见</b>每一个</span></button>
-        <button class="star-tag" data-k="1"><i></i><span><b>善待</b>每一个</span></button>
-        <button class="star-tag" data-k="2"><i></i><span><b>成就</b>每一个</span></button>
-      </div>
+      <button type="button" class="example-photo corner-photo" aria-label="放大卫生角照片"><img src="assets/cleaning-corner.jpg" alt="班级卫生角，扫帚、拖把和簸箕分区归位"></button>
       <nav class="chapters rv">
         <button data-goto="3"><em>一</em><b>点亮微光</b><span>在细碎坚守里涵养秩序底色</span></button>
         <button data-goto="6"><em>二</em><b>看见微光</b><span>让每一颗星都有属于自己的光</span></button>
-        <button data-goto="8"><em>三</em><b>汇聚微光</b><span>在共同实践里彼此照亮、彼此成就</span></button>
-        <button data-goto="12"><em>四</em><b>汇成星河</b><span>家校同向，守护满天星光</span></button>
+        <button data-goto="8"><em>三</em><b>汇聚微光</b><span>在实践活动中彼此照亮</span></button>
+        <button data-goto="12"><em>四</em><b>汇成星河</b><span>家校同向 守护满天星光</span></button>
       </nav>
     </div>
   </section>
@@ -74,7 +75,6 @@
   <section class="slide" data-title="晨间三看" data-m="1" data-view="room" data-mod="morning">
     <div data-root="morning">
       <div class="panel side rv">
-        <div class="kicker">一 · 点亮微光 · 把小事盯住</div>
         <h2 class="h2">晨间三看</h2>
         <p>每天早上踏进教室，第一件事就是<b>绕教室走一圈</b>，再清点人数，这一天才算真正开始。</p>
         <div class="checks">
@@ -89,7 +89,7 @@
   </section>
 
   <!-- 05 四子管理 -->
-  <section class="slide" data-title="离座四步 · 四子管理" data-m="1" data-view="desks" data-mod="sizi">
+  <section class="slide" data-title="离座四步 · 四子管理" data-m="1" data-view="desks" data-mod="sizi" data-heading="一、点亮微光，在细碎坚守里涵养秩序底色">
     <div data-root="sizi">
       <div class="panel side rv">
         <div class="kicker">“十大好习惯” · 干净整洁善整理</div>
@@ -104,12 +104,13 @@
         <div class="meter"><i></i><span>秩序 0%</span></div>
         <button class="ghost" data-act="mess">↺ 再乱一次</button>
       </div>
+      <button type="button" class="example-photo desks-photo" aria-label="放大整理后的教室照片"><img src="assets/tidy-classroom.jpg" alt="离座后课桌椅排列整齐的教室"></button>
       <div class="quote-float rv">“多数要求指向开始与进行中，<br>结束时刻却最容易被忽略。”</div>
     </div>
   </section>
 
   <!-- 06 交接提醒 -->
-  <section class="slide" data-title="为什么偏偏盯“结束”那一刻" data-m="1" data-view="empty" data-mod="handover">
+  <section class="slide" data-title="为什么偏偏盯“结束”那一刻" data-m="1" data-view="empty" data-mod="handover" data-heading="一、点亮微光，在细碎坚守里涵养秩序底色">
     <div data-root="handover">
       <div class="panel side rv">
         <div class="kicker">把提醒一点点收回来</div>
@@ -272,7 +273,7 @@
       <div class="panel top-left rv">
         <div class="kicker">星辰六班</div>
         <h2 class="h2">每一颗星，都是一个孩子</h2>
-        <p class="dim">两年多的照片化作星辰——点任意一颗星，看看那一刻。</p>
+        <p class="dim">点开一张照片，回看两年多来一起走过的时光。</p>
         <div class="duo two">
           <button data-g="fire">🔥 聚时是一团火</button>
           <button data-g="sky">✨ 散时作满天星</button>
@@ -310,9 +311,9 @@
 
 <script src="js/type.js"></script>
 <script src="js/three.min.js"></script>
-<script src="js/galaxy.js"></script>
+<script src="js/galaxy.js?v=review1"></script>
 <script src="js/reel.js"></script>
-<script src="js/mods.js"></script>
-<script src="js/app.js"></script>
+<script src="js/mods.js?v=review1"></script>
+<script src="js/app.js?v=review1"></script>
 </body>
 </html>
